@@ -14,7 +14,7 @@ public static class RhythmEndpoints
             .WithName("GetRhythm")
             .WithSummary("El ritmo de la red: cómo estuvo cada estación a cada hora en los días importados")
             .WithDescription(
-                "Por estación, tipo de día (laborable o fin de semana) y hora de Barcelona: en cuántos " +
+                "Por estación, tipo de día (laborable, o fin de semana y festivos) y hora de Barcelona: en cuántos " +
                 "pasos de 5 minutos estuvo operativa, vacía, con pocas bicis o llena, y su ocupación media. " +
                 "Es lo que pasó en los días importados, no una previsión. Lleva ETag, como los demás " +
                 "recursos del histórico.")

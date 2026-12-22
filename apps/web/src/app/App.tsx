@@ -4,7 +4,6 @@ import {
   useCallback,
   useDeferredValue,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -36,6 +35,7 @@ import { RhythmPanel } from '../features/rhythm/RhythmPanel';
 import { useRhythm } from '../features/rhythm/useRhythm';
 import { CoverageHeadline, CoveragePanel } from '../features/scenarios/CoveragePanel';
 import { barsForScenario, type DragPreview } from '../features/scenarios/scenarioBars';
+import { KeyboardAim } from '../features/scenarios/KeyboardAim';
 import { ScenarioLayers } from '../features/scenarios/ScenarioLayers';
 import type { Tool } from '../features/scenarios/scenarioView';
 import { useScenario, useStudyAreas } from '../features/scenarios/useScenario';
@@ -64,6 +64,7 @@ import { LensTabs, Masthead } from './Masthead';
 import { Provenance } from './Provenance';
 import { useDeck } from './useDeck';
 import { useOpening } from './useOpening';
+import { useScheme } from './useScheme';
 import { useView } from './useView';
 import './App.css';
 
@@ -143,9 +144,7 @@ export function App() {
   }, [storyOpen]);
   /** La estación de la que habla la escena del relato, si habla de una. */
   const [storyStation, setStoryStation] = useState<number | null>(null);
-  useLayoutEffect(() => {
-    document.documentElement.dataset.scheme = scheme;
-  }, [scheme]);
+  useScheme(scheme, '--halo');
 
   const { patchNetwork } = view;
   const nearMe = useNearMe(() => {
@@ -723,6 +722,17 @@ export function App() {
           stations={stations}
           tool={tool}
           drag={drag}
+          onDrag={setDrag}
+          actions={scenario}
+        />
+      )}
+      {covering && (
+        <KeyboardAim
+          handle={handle}
+          tool={tool}
+          padding={padding}
+          scenario={scenario.scenario}
+          stations={stations}
           onDrag={setDrag}
           actions={scenario}
         />

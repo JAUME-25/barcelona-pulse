@@ -76,6 +76,23 @@ public sealed class RhythmApiTests(DemoApiFixture fixture) : IClassFixture<DemoA
     }
 
     [Fact]
+    public async Task A_holiday_counts_with_the_weekend()
+    {
+        // Viernes 1 de mayo, fiesta, y lunes 4, a las 08:00 de Barcelona (UTC+2).
+        var holiday = new DateTimeOffset(2026, 5, 1, 6, 0, 0, TimeSpan.Zero);
+        await IngestAsync("rhythm-holiday", new(2026, 5, 1), TestData.Observation("s1", holiday, bikes: 20, docks: 0));
+        await IngestAsync("rhythm-holiday", new(2026, 5, 4), TestData.Observation("s1", holiday.AddDays(3), bikes: 0, docks: 20));
+
+        var rhythm = await RhythmAsync("rhythm-holiday");
+
+        Assert.Equal([new DateOnly(2026, 5, 4)], rhythm.Weekdays);
+        Assert.Equal([new DateOnly(2026, 5, 1)], rhythm.WeekendDays);
+        var station = Assert.Single(rhythm.Stations);
+        Assert.Equal((0, 7), (station.Weekday.Full[8], station.Weekend.Full[8]));
+        Assert.Equal((7, 0), (station.Weekday.Empty[8], station.Weekend.Empty[8]));
+    }
+
+    [Fact]
     public async Task A_closed_station_is_not_an_empty_one()
     {
         var at = new DateTimeOffset(2026, 3, 13, 7, 0, 0, TimeSpan.Zero);

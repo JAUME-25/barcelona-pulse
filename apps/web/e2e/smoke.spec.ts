@@ -363,6 +363,24 @@ test('Cobertura: añadir una estación tocando el mapa', async ({ page }) => {
   await expect.poll(() => param(page, 'nuevas')).toMatch(/^2\.\d{5},41\.\d{5}$/);
 });
 
+test('Cobertura: añadir una estación solo con el teclado', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 768, 'El teclado, en escritorio.');
+  await open(page, '&modo=experimentar');
+  await expect(page.locator('.map-tools')).toBeAttached();
+  const add = page.getByRole('button', { name: 'Añadir' });
+  await add.focus();
+  await page.keyboard.press('Enter');
+  const aim = page.locator('.keyboard-aim');
+  await expect(aim).toContainText('Intro: poner aquí una estación');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await expect(aim).toContainText('Nueva 1, puesta aquí');
+  await expect.poll(() => param(page, 'nuevas')).toMatch(/^2\.\d{5},41\.\d{5}$/);
+  await page.keyboard.press('Escape');
+  await expect(add).toBeFocused();
+  await expect(aim).toHaveCount(0);
+});
+
 test('en catalán por la URL y en inglés con el selector, sin perder la estación', async ({
   page,
 }) => {

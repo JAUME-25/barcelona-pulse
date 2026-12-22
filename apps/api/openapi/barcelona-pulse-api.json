@@ -272,7 +272,7 @@
           "History"
         ],
         "summary": "El ritmo de la red: cómo estuvo cada estación a cada hora en los días importados",
-        "description": "Por estación, tipo de día (laborable o fin de semana) y hora de Barcelona: en cuántos pasos de 5 minutos estuvo operativa, vacía, con pocas bicis o llena, y su ocupación media. Es lo que pasó en los días importados, no una previsión. Lleva ETag, como los demás recursos del histórico.",
+        "description": "Por estación, tipo de día (laborable, o fin de semana y festivos) y hora de Barcelona: en cuántos pasos de 5 minutos estuvo operativa, vacía, con pocas bicis o llena, y su ocupación media. Es lo que pasó en los días importados, no una previsión. Lleva ETag, como los demás recursos del histórico.",
         "operationId": "GetRhythm",
         "parameters": [
           {
@@ -1753,7 +1753,7 @@
           "weekday",
           "weekend"
         ],
-        "description": "Laborable (de lunes a viernes; los festivos cuentan como laborables) o fin de semana."
+        "description": "Laborable (de lunes a viernes sin los festivos de Barcelona), o fin de semana y festivos."
       },
       "PatternHour": {
         "required": [
@@ -1962,7 +1962,7 @@
               "type": "string",
               "format": "date"
             },
-            "description": "Días laborables contados (de lunes a viernes; los festivos cuentan como laborables)."
+            "description": "Días laborables contados: de lunes a viernes sin los festivos de Barcelona."
           },
           "weekendDays": {
             "type": "array",
@@ -1970,7 +1970,7 @@
               "type": "string",
               "format": "date"
             },
-            "description": "Sábados y domingos contados."
+            "description": "Sábados, domingos y festivos contados."
           },
           "stations": {
             "type": "array",
@@ -2056,7 +2056,7 @@
             "$ref": "#/components/schemas/RhythmHours"
           }
         },
-        "description": "Una estación con sus atributos más recientes y su ritmo en laborable y en fin de semana."
+        "description": "Una estación con sus atributos más recientes y su ritmo en laborable y en fin de semana o festivo."
       },
       "SourceKind": {
         "enum": [

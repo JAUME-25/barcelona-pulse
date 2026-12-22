@@ -177,6 +177,52 @@ describe('Cobertura', () => {
     expect(await screen.findByRole('heading', { name: '3 estaciones' })).toBeTruthy();
   });
 
+  it('con el teclado: la herramienta lleva al mapa, y ahí se añade, se mueve y se quita', async () => {
+    const api = mockApi({ sources: [demoSource] });
+    const user = userEvent.setup();
+    renderApp('?modo=experimentar');
+    await waitFor(() => {
+      expect(headline()).toMatch(/^50,0\s/);
+    });
+    const map = screen.getByLabelText('Mapa');
+    const use = async (name: string) => {
+      screen.getByRole('button', { name }).focus();
+      await user.keyboard('{Enter}');
+      expect(document.activeElement).toBe(map);
+    };
+
+    await use('Añadir');
+    expect(screen.getByText('Intro: poner aquí una estación')).toBeTruthy();
+    await user.keyboard('{ArrowRight}{ArrowRight}{Enter}');
+    expect(param('nuevas')).toBe('2.17280,41.38700');
+    // Otra vez Intro en el mismo sitio no pone otra encima.
+    expect(screen.getByText('Nueva 1, puesta aquí')).toBeTruthy();
+    await user.keyboard('{Enter}');
+    expect(param('nuevas')).toBe('2.17280,41.38700');
+
+    // Escape devuelve a la herramienta; cogida una estación, la suelta donde estaba.
+    await user.keyboard('{Escape}');
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Añadir' }));
+    map.dataset.under = '11';
+    await use('Mover');
+    expect(screen.getByText('Intro: coger Pl. de Catalunya')).toBeTruthy();
+    await user.keyboard('{Enter}{ArrowUp}');
+    expect(screen.getByText('Intro: dejar aquí Pl. de Catalunya')).toBeTruthy();
+    await user.keyboard('{Escape}');
+    expect(param('trasladadas')).toBeNull();
+    await user.keyboard('{Enter}{ArrowUp}{Enter}');
+    expect(param('trasladadas')).toMatch(/^demo-001/);
+
+    await user.keyboard('{Escape}');
+    await use('Quitar');
+    await user.keyboard('{Enter}');
+    expect(param('retiradas')).toBe('demo-001');
+    expect(screen.getByText('Pl. de Catalunya ya está quitada')).toBeTruthy();
+    await waitFor(() => {
+      expect(api.coverage.at(-1)?.removed).toEqual([11]);
+    });
+  });
+
   it('un enlace antiguo, con el identificador interno, se sigue leyendo', async () => {
     const api = mockApi({ sources: [demoSource] });
     renderApp('?modo=experimentar&quitadas=11');

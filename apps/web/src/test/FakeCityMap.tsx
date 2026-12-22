@@ -7,6 +7,11 @@ type Listener = (event: unknown) => void;
 function createFakeMap() {
   const listeners = new Map<string, Set<Listener>>();
   const canvas = document.createElement('canvas');
+  canvas.tabIndex = 0;
+  canvas.setAttribute('aria-label', 'Mapa');
+  /** El centro del mapa: lo que hay bajo la mira al usarlo con el teclado. */
+  const center = { lng: 2.17, lat: 41.387 };
+  let aim = { x: 0, y: 0 };
   let under: number | null = null;
   const on = (type: string, listener: Listener) => {
     listeners.set(type, (listeners.get(type) ?? new Set()).add(listener));
@@ -27,6 +32,20 @@ function createFakeMap() {
     addImage: () => undefined,
     removeImage: () => undefined,
     getCanvas: () => canvas,
+    // Se apunte donde se apunte, eso es el centro.
+    unproject: ([x, y]: [number, number]) => {
+      aim = { x, y };
+      return { ...center };
+    },
+    project: ([lng, lat]: [number, number]) => ({
+      x: aim.x + (lng - center.lng) * 10_000,
+      y: aim.y + (center.lat - lat) * 10_000,
+    }),
+    panBy: ([x, y]: [number, number]) => {
+      center.lng += x / 10_000;
+      center.lat -= y / 10_000;
+      for (const listener of listeners.get('move') ?? []) listener({});
+    },
     getZoom: () => 12,
     getPitch: () => 52,
   };
@@ -36,7 +55,8 @@ function createFakeMap() {
     frame: () => undefined,
     flyTo: () => undefined,
     setTopView: () => undefined,
-    pick: () => under,
+    // En el centro, la que diga la prueba en `data-under`.
+    pick: () => under ?? (canvas.dataset.under === undefined ? null : Number(canvas.dataset.under)),
   } as unknown as CityMapHandle;
   const tap = (id: number, longitude: number, latitude: number) => {
     under = id;
@@ -45,7 +65,7 @@ function createFakeMap() {
     }
     under = null;
   };
-  return { handle, tap };
+  return { handle, tap, canvas };
 }
 
 /**
@@ -66,7 +86,14 @@ export function CityMap(props: CityMapProps) {
   }, []);
 
   return (
-    <div role="region" aria-label="Mapa de estaciones">
+    <div
+      role="region"
+      aria-label="Mapa de estaciones"
+      ref={(box) => {
+        // Solo la primera vez: volver a ponerlo le quitaría el foco.
+        if (fake.canvas.parentNode === null) box?.append(fake.canvas);
+      }}
+    >
       {bars.map((b) => (
         <button
           key={b.id}

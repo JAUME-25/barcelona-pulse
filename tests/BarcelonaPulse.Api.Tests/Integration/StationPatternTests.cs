@@ -117,6 +117,21 @@ public sealed class StationPatternTests(PostgisDatabase database) : IClassFixtur
     }
 
     [Fact]
+    public async Task A_holiday_counts_with_the_weekend()
+    {
+        database.RequireAvailable();
+        var source = Source("pattern-holiday", SourceKind.Observed);
+        var day = new DateOnly(2026, 5, 1); // viernes, fiesta
+        await IngestDayAsync(source, day, Observation("p1", LocalDay.For(day).StartUtc, bikes: 5, docks: 5));
+
+        var pattern = await PatternAsync(source.Id);
+
+        Assert.Empty(pattern.Weekdays);
+        Assert.Equal([day], pattern.WeekendDays);
+        Assert.All(pattern.Hours, h => Assert.Equal(PatternDayType.Weekend, h.DayType));
+    }
+
+    [Fact]
     public async Task An_unknown_station_is_not_found()
     {
         database.RequireAvailable();

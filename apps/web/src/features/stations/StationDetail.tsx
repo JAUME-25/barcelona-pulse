@@ -3,8 +3,10 @@ import type { StationItem, StationVersionItem } from '../../api/client';
 import { t } from '../../i18n';
 import { formatDateTime, formatDay, formatDuration, formatTime } from '../../shared/format';
 import { BackIcon } from '../../shared/icons';
+import { PageLink } from '../../shared/PageLink';
 import type { Clock } from '../day/clock';
 import type { Day } from '../day/day';
+import { tripUrl } from '../trip/tripChoice';
 import {
   availabilityLabel,
   availabilityOf,
@@ -250,6 +252,19 @@ export function StationDetail({
       {operating && state.isReturning === false && (
         <p className="station-detail__explain">{m.notReturning}</p>
       )}
+
+      <p className="station-detail__trip">
+        <span>{m.trip}</span>
+        {(['from', 'to'] as const).map((end) => (
+          <PageLink
+            key={end}
+            className="button"
+            href={tripUrl(day.source.id, end, fromDay.sourceStationId)}
+          >
+            {end === 'from' ? m.tripFrom : m.tripTo}
+          </PageLink>
+        ))}
+      </p>
 
       <DayCurve day={day} stationId={fromDay.id} capacity={station.capacity} clock={clock} />
 

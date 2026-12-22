@@ -1,19 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { NearbyResponse, SourceSummary } from '../../api/client';
 import { distanceMeters } from '../stations/distance';
-import { localDayOf } from '../stations/lifecycle';
+import { bothWays, planLeg, type Picked } from './leg';
+import { estimateRide, mainSeason, seasonsOf } from './trip';
 import {
-  bestStation,
-  estimateRide,
-  mainSeason,
-  seasonsOf,
-  STEP_MINUTES,
-  tally,
-  tripTally,
-  type NearbyStation,
-  type Tally,
-} from './trip';
-import {
+  backStepOf,
   choiceFromUrl,
   choiceToUrl,
   exampleOf,
@@ -115,14 +106,6 @@ function alignDays(b: NearbyResponse, days: readonly string[]): NearbyResponse {
   };
 }
 
-const shareOf = ({ ok, known }: Tally) => (known === 0 ? 0 : ok / known);
-
-export interface Picked {
-  /** Estaciones elegidas a mano entre las cercanas; null, la recomendada. */
-  from: number | null;
-  to: number | null;
-}
-
 /** Todo lo que se dice de un trayecto, a partir de lo que pasó cada día. */
 export function useTrip(
   source: SourceSummary | undefined,
@@ -153,66 +136,38 @@ export function useTrip(
     const chosenSeason = data.seasons.findIndex((s) => seasonOf(s) === season);
     const days = data.seasons[chosenSeason === -1 ? mainSeason(data.seasons) : chosenSeason] ?? [];
     const ride = choice.ride ?? estimateRide(distanceMeters(ownFrom, ownTo));
-    const rideSteps = ride / STEP_MINUTES;
-    const { bike, step } = choice;
     const lastDay = source?.days.at(-1) ?? '';
-    const gone = (s: NearbyStation) => localDayOf(s.lastSeenAt) < lastDay;
-
-    const at = recommendStep ?? step;
-    const count = (f: NearbyStation, d: NearbyStation) => (s: number) =>
-      tripTally(f, d, days, s, rideSteps, bike);
-    const usualAt = count(ownFrom, ownTo);
-    const candidates = [
-      bestStation(data.from.stations, 'pickup', days, at, bike, gone) ?? ownFrom,
-      bestStation(data.to.stations, 'dropoff', days, at + rideSteps, bike, gone) ?? ownTo,
-    ] as const;
-    // Cada una mejora su extremo; si juntas no dan más días buenos, no se propone andar para nada.
-    const worth = shareOf(count(...candidates)(at)) > shareOf(usualAt(at));
-    const [bestFrom, bestTo] =
-      worth || gone(ownFrom) || gone(ownTo) ? candidates : [ownFrom, ownTo];
-    const otherFrom = data.from.stations.find((s) => s.id === picked.from) ?? bestFrom;
-    const otherTo = data.to.stations.find((s) => s.id === picked.to) ?? bestTo;
-
-    const otherAt = count(otherFrom, otherTo);
-    const changed: 'both' | 'from' | 'to' | null =
-      otherFrom !== ownFrom && otherTo !== ownTo
-        ? 'both'
-        : otherFrom !== ownFrom
-          ? 'from'
-          : otherTo !== ownTo
-            ? 'to'
-            : null;
+    const common = { days, ride, bike: choice.bike, lastDay };
+    const { step } = choice;
+    const out = planLeg({
+      ...common,
+      from: data.from.stations,
+      to: data.to.stations,
+      step,
+      recommendAt: recommendStep ?? step,
+      picked,
+    });
+    // Las mismas estaciones al revés: no hace falta pedir nada más.
+    const back = planLeg({
+      ...common,
+      from: data.to.stations,
+      to: data.from.stations,
+      step: backStepOf(choice),
+    });
+    if (out === null || back === null) return null;
     return {
+      ...out,
       days,
       dates: days.map((i) => data.from.days[i] ?? ''),
-      ride,
-      arrive: step + rideSteps,
-      from: {
-        end: 'pickup' as const,
-        stations: data.from.stations,
-        own: ownFrom,
-        best: bestFrom,
-        shown: otherFrom,
-        step,
-        gone: gone(ownFrom),
-        tally: (s: NearbyStation) => tally(s, 'pickup', days, step, bike),
+      back,
+      /** Ida y vuelta el mismo día: con las de siempre y, si se proponen otras, con ellas. */
+      sameDay: {
+        usual: bothWays(out.usual, back.usual),
+        other:
+          out.other === null && back.other === null
+            ? null
+            : bothWays(out.other ?? out.usual, back.other ?? back.usual),
       },
-      to: {
-        end: 'dropoff' as const,
-        stations: data.to.stations,
-        own: ownTo,
-        best: bestTo,
-        shown: otherTo,
-        step: step + rideSteps,
-        gone: gone(ownTo),
-        tally: (s: NearbyStation) => tally(s, 'dropoff', days, step + rideSteps, bike),
-      },
-      usualAt,
-      otherAt,
-      usual: usualAt(step),
-      /** null: con las de siempre, no hay otra que comparar. */
-      other: changed === null ? null : otherAt(step),
-      changed,
     };
   }, [data, choice, season, picked, source, recommendStep]);
 
@@ -220,4 +175,3 @@ export function useTrip(
 }
 
 export type Trip = NonNullable<ReturnType<typeof useTrip>['trip']>;
-export type TripEnd = Trip['from'] | Trip['to'];

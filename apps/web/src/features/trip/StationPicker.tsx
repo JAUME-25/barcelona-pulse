@@ -2,9 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { StationItem } from '../../api/client';
 import { t } from '../../i18n';
 import { CloseIcon, LocateIcon } from '../../shared/icons';
-import { AVAILABILITY_ORDER, filterStations, searchRank } from '../stations/availability';
+import { AVAILABILITY_ORDER, filterStations } from '../stations/availability';
 import { distanceLabel, distanceMeters } from '../stations/distance';
 import { stationName } from '../stations/names';
+import { missingNumber, searchRank } from '../stations/search';
 import { ROUGH_ACCURACY_M, type NearMe } from '../stations/useNearMe';
 import type { Remote } from '../stations/useStationData';
 
@@ -66,13 +67,14 @@ export function StationPicker({
   const matches = useMemo(() => {
     const found = filterStations(all ?? [], query, EVERY).map((station) => ({
       station,
-      rank: searchRank(station, query),
+      rank: searchRank(station, query) ?? 0,
       meters: me === null ? null : distanceMeters(me, station),
     }));
     // A igual acierto, la más cercana; sin saber dónde está la persona, por nombre, como vienen.
     return found.sort((a, b) => a.rank - b.rank || (a.meters ?? 0) - (b.meters ?? 0));
   }, [all, query, me]);
   const notice = locationText(near);
+  const number = missingNumber(matches[0]?.station, query);
   const title = end === 'from' ? m.from : m.to;
 
   return (
@@ -134,6 +136,11 @@ export function StationPicker({
         {notice !== null && (
           <p className="note" role="status">
             {notice}
+          </p>
+        )}
+        {number !== null && (
+          <p className="note" role="status">
+            {m.closestNumber(number)}
           </p>
         )}
         <div className="station-picker__list">

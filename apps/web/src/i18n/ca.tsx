@@ -146,6 +146,7 @@ export const ca: Messages = {
     failed: 'No s’han pogut comptar els dies.',
     missing: 'Aquesta estació no és a les dades. Tria’n una altra.',
     choose: 'Tria on agafes la bici i on la deixes, i et dic quants dies va anar bé.',
+    pickMissing: { from: 'Triar on l’agafo', to: 'Triar on la deixo' },
     noData: 'A aquesta hora no hi ha dades per saber-ho. Prova’n una altra.',
     result: 'Quants dies va anar bé',
     usual: (known) => `de ${count(known, 'dia', 'dies')} va anar bé amb les de sempre`,
@@ -197,11 +198,78 @@ export const ca: Messages = {
       n === 1 ? 'Veure l’altra que hi ha a prop' : `Veure les ${String(n)} que hi ha a prop`,
     alone: 'No n’hi ha cap altra a menys de 400 m.',
     recommended: 'recomanada',
+    recommendedWhy: (clock) =>
+      `La recomanada és la que menys falla d’un quart d’hora abans a un després de ${theClock(clock)}, per si no surts en punt.`,
     own: 'la teva',
     pinBest: 'millor aquesta',
     pinOther: 'aquesta altra',
     pinStart: 'Sortida',
     pinEnd: 'Arribada',
+    wayBack: {
+      title: 'I a la tornada',
+      outward: 'I a l’anada',
+      seeOutward: 'Veure l’anada',
+      whole: 'Veure-la sencera',
+      leaving: (hour) => (hour === 1 ? 'Sortint a la' : 'Sortint a les'),
+      time: 'Hora de sortida de l’altre sentit',
+      worked: 'dies va anar bé',
+      usual: 'Amb les de sempre.',
+      better: {
+        both: ({ from, to, count: n }) => (
+          <>
+            Agafant-la a {from} i deixant-la a {to}, {n}.
+          </>
+        ),
+        from: ({ from, count: n }) => (
+          <>
+            Agafant-la a {from}, {n}.
+          </>
+        ),
+        to: ({ to, count: n }) => (
+          <>
+            Deixant-la a {to}, {n}.
+          </>
+        ),
+      },
+      both: (usual, other) =>
+        `Totes dues bé el mateix dia: ${usual} amb les de sempre${other === null ? '' : `, ${other} amb les que van millor`}.`,
+    },
+    fails: {
+      title: 'Si et falla la de sempre',
+      go: {
+        pickup: (station) => <>Sense bici: no esperis, ves a {station}</>,
+        dropoff: (station) => <>Sense lloc: no esperis, continua fins a {station}</>,
+      },
+      wait: {
+        pickup: (minutes) => `Sense bici: espera, en ${String(minutes)} min en solia arribar una`,
+        dropoff: (minutes) => `Sense lloc: espera, en ${String(minutes)} min en solia quedar un`,
+      },
+      neither: {
+        pickup: 'Sense bici: ni esperar ni anar a una altra no ho solia arreglar',
+        dropoff: 'Sense lloc: ni esperar ni anar a una altra no ho solia arreglar',
+      },
+      when: {
+        pickup: ({ days, clock, station, electric }) => (
+          <>
+            Dels {days} dies que a {theClock(clock)} no quedava cap{' '}
+            {electric ? 'elèctrica' : 'bici'} a {station}, l’aconseguies:
+          </>
+        ),
+        dropoff: ({ days, clock, station }) => (
+          <>
+            Dels {days} dies que a {theClock(clock)} no hi havia lloc a {station}, la deixaves:
+          </>
+        ),
+      },
+      waiting: (minutes) => `Esperant ${String(minutes)} min`,
+      going: (station) => <>A {station}</>,
+      trek: {
+        pickup: (distance, minutes) => `a ${distance}, uns ${String(minutes)} min a peu`,
+        dropoff: (distance, minutes) =>
+          `a ${distance}, ${minutes === 1 ? 'un minut més' : `uns ${String(minutes)} min més`} en bici`,
+      },
+      note: 'Comptat amb una foto cada 5 minuts: entre l’una i l’altra, algú es va poder avançar.',
+    },
     adopt: 'Quedar-me amb aquestes',
     reset: 'Tornar a la recomanada',
     leave: {
@@ -246,9 +314,10 @@ export const ca: Messages = {
     picker: {
       from: 'On agafes la bici?',
       to: 'On la deixes?',
-      search: 'Nom, carrer o barri',
+      search: 'Carrer i número, o barri',
       near: 'Les més a prop meu',
-      none: 'Cap estació no coincideix.',
+      none: 'Cap estació no coincideix. Prova amb un altre carrer de prop o amb el barri.',
+      closestNumber: (n) => `No n’hi ha cap al ${String(n)}: primer, les de número més proper.`,
       more: 'Escriu alguna cosa més per acotar.',
       close: 'Tancar',
       loading: 'Carregant estacions…',
@@ -359,7 +428,7 @@ export const ca: Messages = {
     loading: 'Carregant els ritmes…',
     failed: 'No s’han pogut carregar els ritmes.',
     kindLabel: 'Tipus de dia',
-    typical: { weekday: 'Un dia feiner qualsevol', weekend: 'Un dissabte o un diumenge' },
+    typical: { weekday: 'Un dia feiner qualsevol', weekend: 'Un cap de setmana o festiu' },
     typicalShort: { weekday: 'Feiner típic', weekend: 'Cap de setmana típic' },
     bigHour: (hour) => `${String(hour)}–${String(hour + 1)} h`,
     now: (empty, full) => `El ${empty} de les estacions és sense bicis i el ${full}, plena.`,
@@ -462,7 +531,7 @@ export const ca: Messages = {
     stationsError: 'No s’han pogut carregar les estacions.',
     loading: 'Carregant les estacions…',
     search: 'Cercar estació',
-    searchPlaceholder: 'Nom, carrer o barri',
+    searchPlaceholder: 'Carrer i número, o barri',
     count: (shown, total) =>
       shown === total
         ? count(total, 'estació', 'estacions')
@@ -478,6 +547,7 @@ export const ca: Messages = {
       ebikes: 'Més elèctriques',
       distance: 'Més a prop meu',
     },
+    bestMatch: 'El més semblant',
     nearMe: 'A prop meu',
     locating: 'Buscant-te…',
     located:
@@ -594,7 +664,7 @@ export const ca: Messages = {
     weekdays: 'Feiners',
     weekend: 'Cap de setmana',
     days: (n: number) => (n === 1 ? '1 dia' : `${String(n)} dies`),
-    holidays: 'Els festius compten com a feiners.',
+    holidays: 'Els festius de Barcelona compten amb el cap de setmana.',
     emptyMost: (hour: number, share: string) =>
       `De ${String(hour)} a ${String(hour + 1)} h va estar sense bicis el ${share} del temps.`,
     emptyRare: 'Gairebé mai no es va quedar sense bicis.',
@@ -615,6 +685,9 @@ export const ca: Messages = {
 
   detail: {
     back: 'Tornar a la llista',
+    trip: 'Al teu trajecte',
+    tripFrom: 'Sortir d’aquí',
+    tripTo: 'Arribar aquí',
     neverReported: 'Aquesta estació no ha enviat cap observació fins al moment mostrat.',
     lastObservation: (p) => (
       <>
@@ -980,6 +1053,18 @@ export const ca: Messages = {
       add: { label: 'Afegir', hint: 'Toca el mapa on vulguis una estació nova.' },
       move: { label: 'Moure', hint: 'Arrossega una estació, real o nova, a un altre lloc.' },
       remove: { label: 'Treure', hint: 'Toca una estació per treure-la de l’escenari.' },
+    },
+    aim: {
+      add: 'Retorn: posar aquí una estació',
+      placed: (name) => `${name}, posada aquí`,
+      nothing: 'Porta la mira fins a una estació',
+      grab: (name) => `Retorn: agafar ${name}`,
+      drop: (name) => `Retorn: deixar aquí ${name}`,
+      remove: (name) => `Retorn: treure ${name}`,
+      gone: (name) => `${name} ja està treta`,
+      outside: 'Fora de la zona del servei',
+      keys: 'Fletxes: moure el mapa · Esc: tornar',
+      keysHeld: 'Fletxes: moure el mapa · Esc: deixar anar',
     },
     toolDefault: 'Tria una eina per canviar la xarxa.',
     radius: 'Radi',

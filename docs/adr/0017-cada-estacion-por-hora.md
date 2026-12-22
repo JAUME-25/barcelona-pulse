@@ -17,8 +17,8 @@ con toda la red recorría 6,4 millones de observaciones en cada visita.
 - La mantienen la ingesta y la purga en su transacción, en la misma pasada que el resumen de la línea
   temporal (ADR 0015): `HistorySummaries` calcula los dos.
 - `GET /api/sources/{id}/rhythm` suma esa tabla por hora de reloj y tipo de día (laborable o fin de
-  semana). Es lo que pasó en los días importados, no una previsión; los festivos cuentan como
-  laborables.
+  semana). Es lo que pasó en los días importados, no una previsión. Desde el B8, los festivos cuentan con
+  el fin de semana (`BarcelonaCalendar`): se decide al sumar, así que la tabla no cambia.
 - La categoría de una observación se escribe una sola vez en SQL (`AvailabilitySql`) y la usan los
   resúmenes, el patrón y el ritmo. Antes estaba copiada en cada consulta.
 

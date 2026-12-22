@@ -26,7 +26,7 @@ public sealed record RhythmHours(
     IReadOnlyList<int> Full,
     IReadOnlyList<int?> Fill);
 
-/// <summary>Una estación con sus atributos más recientes y su ritmo en laborable y en fin de semana.</summary>
+/// <summary>Una estación con sus atributos más recientes y su ritmo en laborable y en fin de semana o festivo.</summary>
 public sealed record RhythmStation(
     long Id,
     string SourceStationId,
@@ -45,8 +45,8 @@ public sealed record RhythmStation(
 /// <param name="Source">Fuente consultada, con su tipo.</param>
 /// <param name="StepMinutes">Minutos entre los pasos que se cuentan.</param>
 /// <param name="ToleranceMinutes">Antigüedad máxima de una observación para contar como dato.</param>
-/// <param name="Weekdays">Días laborables contados (de lunes a viernes; los festivos cuentan como laborables).</param>
-/// <param name="WeekendDays">Sábados y domingos contados.</param>
+/// <param name="Weekdays">Días laborables contados: de lunes a viernes sin los festivos de Barcelona.</param>
+/// <param name="WeekendDays">Sábados, domingos y festivos contados.</param>
 /// <param name="Stations">Las estaciones con algún paso con dato, por nombre.</param>
 public sealed record RhythmResponse(
     SourceRef Source,
@@ -64,13 +64,14 @@ public static class RhythmQuery
 {
     private const string HoursSql = """
         SELECT h.station_id,
-               extract(isodow FROM h.hour AT TIME ZONE @zone) >= 6 AS weekend,
+               d.weekend,
                extract(hour FROM h.hour AT TIME ZONE @zone)::int AS hour,
                sum(h.operating)::int, sum(h.empty)::int, sum(h.few)::int, sum(h."full")::int,
                sum(h.bikes)::bigint, sum(h.docks)::bigint
-        FROM station_hours h
+        FROM unnest(@days, @weekend) AS d(day, weekend)
+        JOIN station_hours h ON (h.hour AT TIME ZONE @zone)::date = d.day
         JOIN stations s ON s.id = h.station_id
-        WHERE s.source_id = @source AND (h.hour AT TIME ZONE @zone)::date = ANY(@days)
+        WHERE s.source_id = @source
         GROUP BY 1, 2, 3
         """;
 
@@ -110,6 +111,10 @@ public static class RhythmQuery
                 command.Parameters.Add(new NpgsqlParameter("source", NpgsqlDbType.Varchar) { Value = source.Id });
                 command.Parameters.Add(new NpgsqlParameter("zone", NpgsqlDbType.Text) { Value = LocalDay.TimeZoneId });
                 command.Parameters.Add(new NpgsqlParameter("days", NpgsqlDbType.Array | NpgsqlDbType.Date) { Value = days.ToArray() });
+                command.Parameters.Add(new NpgsqlParameter("weekend", NpgsqlDbType.Array | NpgsqlDbType.Boolean)
+                {
+                    Value = days.Select(d => !BarcelonaCalendar.IsWorkday(d)).ToArray(),
+                });
                 await using var reader = await command.ExecuteReaderAsync(ct);
                 while (await reader.ReadAsync(ct))
                 {
@@ -154,8 +159,6 @@ public static class RhythmQuery
         stations.Sort((a, b) => string.CompareOrdinal(a.Name, b.Name));
         return new RhythmResponse(
             source.ToRef(), (int)HistorySummaries.Step.TotalMinutes, (int)source.StalenessTolerance.TotalMinutes,
-            [.. days.Where(d => !IsWeekend(d))], [.. days.Where(IsWeekend)], stations);
+            [.. days.Where(BarcelonaCalendar.IsWorkday)], [.. days.Where(d => !BarcelonaCalendar.IsWorkday(d))], stations);
     }
-
-    private static bool IsWeekend(DateOnly day) => day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
 }

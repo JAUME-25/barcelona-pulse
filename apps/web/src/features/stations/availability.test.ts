@@ -8,10 +8,10 @@ import {
   filterStations,
   GOAL_VIEW,
   lacksDocks,
-  searchRank,
   sortStations,
   AVAILABILITY_ORDER,
 } from './availability';
+import { searchRank } from './search';
 
 function state(partial: Partial<StationState>): StationState {
   return {

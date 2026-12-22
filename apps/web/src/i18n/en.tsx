@@ -124,6 +124,7 @@ export const en: Messages = {
     missing: 'That station is not in the data. Choose another.',
     choose:
       'Choose where you pick up the bike and where you leave it to see how many days it worked.',
+    pickMissing: { from: 'Choose where I pick it up', to: 'Choose where I leave it' },
     noData: 'There is no data at that time to tell. Try another.',
     result: 'How many days it worked',
     usual: (known) => `of ${count(known, 'day', 'days')} it worked with your usual stations`,
@@ -174,11 +175,79 @@ export const en: Messages = {
     around: (n) => (n === 1 ? 'See the other one nearby' : `See the ${String(n)} nearby`),
     alone: 'There is no other within 400 m.',
     recommended: 'recommended',
+    recommendedWhy: (clock) =>
+      `The recommended one fails least from a quarter of an hour before ${clock} to a quarter after, in case you do not leave on the dot.`,
     own: 'yours',
     pinBest: 'a better one',
     pinOther: 'this other one',
     pinStart: 'Start',
     pinEnd: 'End',
+    wayBack: {
+      title: 'And on the way back',
+      outward: 'And on the way there',
+      seeOutward: 'See the way there',
+      whole: 'See it in full',
+      leaving: () => 'Leaving at',
+      time: 'Departure time the other way',
+      worked: 'days it worked',
+      usual: 'With your usual stations.',
+      better: {
+        both: ({ from, to, count: n }) => (
+          <>
+            Picking it up at {from} and leaving it at {to}, {n}.
+          </>
+        ),
+        from: ({ from, count: n }) => (
+          <>
+            Picking it up at {from}, {n}.
+          </>
+        ),
+        to: ({ to, count: n }) => (
+          <>
+            Leaving it at {to}, {n}.
+          </>
+        ),
+      },
+      both: (usual, other) =>
+        `Both ways fine on the same day: ${usual} with your usual stations${other === null ? '' : `, ${other} with the best ones`}.`,
+    },
+    fails: {
+      title: 'If your usual one lets you down',
+      go: {
+        pickup: (station) => <>No bike: don’t wait, go to {station}</>,
+        dropoff: (station) => <>No free dock: don’t wait, ride on to {station}</>,
+      },
+      wait: {
+        pickup: (minutes) => `No bike: wait, one usually came within ${String(minutes)} min`,
+        dropoff: (minutes) =>
+          `No free dock: wait, one usually came free within ${String(minutes)} min`,
+      },
+      neither: {
+        pickup: 'No bike: neither waiting nor going elsewhere usually fixed it',
+        dropoff: 'No free dock: neither waiting nor going elsewhere usually fixed it',
+      },
+      when: {
+        pickup: ({ days, clock, station, electric }) => (
+          <>
+            Of the {days} days with no {electric ? 'electric bike' : 'bike'} left at {station} at{' '}
+            {clock}, you would have got one:
+          </>
+        ),
+        dropoff: ({ days, clock, station }) => (
+          <>
+            Of the {days} days with no free dock at {station} at {clock}, you would have found one:
+          </>
+        ),
+      },
+      waiting: (minutes) => `Waiting ${String(minutes)} min`,
+      going: (station) => <>At {station}</>,
+      trek: {
+        pickup: (distance, minutes) => `${distance} away, about ${String(minutes)} min on foot`,
+        dropoff: (distance, minutes) =>
+          `${distance} away, ${minutes === 1 ? 'one more minute' : `about ${String(minutes)} more min`} by bike`,
+      },
+      note: 'Counted from one snapshot every 5 minutes: in between, someone may have got there first.',
+    },
     adopt: 'Make these my usual ones',
     reset: 'Back to the recommended one',
     leave: {
@@ -223,9 +292,10 @@ export const en: Messages = {
     picker: {
       from: 'Where do you pick up the bike?',
       to: 'Where do you leave it?',
-      search: 'Name, street or neighbourhood',
+      search: 'Street and number, or area',
       near: 'The closest to me',
-      none: 'No station matches.',
+      none: 'No station matches. Try another street nearby or the neighbourhood.',
+      closestNumber: (n) => `None at number ${String(n)}: the closest numbers come first.`,
       more: 'Type a bit more to narrow it down.',
       close: 'Close',
       loading: 'Loading stations…',
@@ -336,8 +406,8 @@ export const en: Messages = {
     loading: 'Loading the rhythms…',
     failed: 'The rhythms could not be loaded.',
     kindLabel: 'Kind of day',
-    typical: { weekday: 'Any weekday', weekend: 'A Saturday or a Sunday' },
-    typicalShort: { weekday: 'Typical weekday', weekend: 'Typical weekend' },
+    typical: { weekday: 'Any working day', weekend: 'A weekend or holiday' },
+    typicalShort: { weekday: 'Typical working day', weekend: 'Typical weekend' },
     bigHour: (hour) => `${String(hour)}–${String(hour + 1)} h`,
     now: (empty, full) => `${empty} of the stations have no bikes and ${full} are full.`,
     basis: (days, period) =>
@@ -437,7 +507,7 @@ export const en: Messages = {
     stationsError: 'The stations could not be loaded.',
     loading: 'Loading stations…',
     search: 'Search for a station',
-    searchPlaceholder: 'Name, street or neighbourhood',
+    searchPlaceholder: 'Street and number, or area',
     count: (shown, total) =>
       shown === total
         ? count(total, 'station', 'stations')
@@ -453,6 +523,7 @@ export const en: Messages = {
       ebikes: 'Most e-bikes',
       distance: 'Nearest to me',
     },
+    bestMatch: 'Best match',
     nearMe: 'Near me',
     locating: 'Locating you…',
     located:
@@ -566,10 +637,10 @@ export const en: Messages = {
     title: 'How it usually is',
     lead: (days: number, period: string) =>
       `How it was at each hour over the ${String(days)} imported days (${period}), checked every 15 minutes. This is what happened, not a forecast.`,
-    weekdays: 'Weekdays',
+    weekdays: 'Working days',
     weekend: 'Weekend',
     days: (n: number) => (n === 1 ? '1 day' : `${String(n)} days`),
-    holidays: 'Public holidays count as weekdays.',
+    holidays: 'Barcelona’s public holidays count with the weekend.',
     emptyMost: (hour: number, share: string) =>
       `Between ${String(hour)}:00 and ${String(hour + 1)}:00 it had no bikes ${share} of the time.`,
     emptyRare: 'It almost never ran out of bikes.',
@@ -590,6 +661,9 @@ export const en: Messages = {
 
   detail: {
     back: 'Back to the list',
+    trip: 'In your ride',
+    tripFrom: 'Start here',
+    tripTo: 'End here',
     neverReported: 'This station has not sent any observation up to the moment shown.',
     lastObservation: (p) => (
       <>
@@ -951,6 +1025,18 @@ export const en: Messages = {
       add: { label: 'Add', hint: 'Tap the map where you want a new station.' },
       move: { label: 'Move', hint: 'Drag a station, real or new, somewhere else.' },
       remove: { label: 'Remove', hint: 'Tap a station to take it out of the scenario.' },
+    },
+    aim: {
+      add: 'Enter: put a station here',
+      placed: (name) => `${name}, placed here`,
+      nothing: 'Bring the crosshair to a station',
+      grab: (name) => `Enter: pick up ${name}`,
+      drop: (name) => `Enter: drop ${name} here`,
+      remove: (name) => `Enter: remove ${name}`,
+      gone: (name) => `${name} is already removed`,
+      outside: 'Outside the service area',
+      keys: 'Arrows: move the map · Esc: go back',
+      keysHeld: 'Arrows: move the map · Esc: let go',
     },
     toolDefault: 'Choose a tool to change the network.',
     radius: 'Radius',

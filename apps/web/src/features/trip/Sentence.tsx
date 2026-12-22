@@ -79,6 +79,32 @@ function AskStation({
 const QUARTER = 3;
 const DAY_QUARTERS = Array.from({ length: 96 }, (_, i) => i * QUARTER);
 
+/** Una hora, de cuarto en cuarto; si la que hay no lo es, también ella. */
+export function AskClock({
+  label,
+  step,
+  onStep,
+}: {
+  label: string;
+  step: number;
+  onStep: (step: number) => void;
+}) {
+  const steps = DAY_QUARTERS.includes(step)
+    ? DAY_QUARTERS
+    : [...DAY_QUARTERS, step].sort((a, b) => a - b);
+  return (
+    <AskSelect
+      label={label}
+      value={clockOf(step)}
+      text={clockOf(step)}
+      options={steps.map((s) => [clockOf(s), clockOf(s)] as const)}
+      onChange={(clock) => {
+        onStep(stepOfClock(clock) ?? step);
+      }}
+    />
+  );
+}
+
 /** «Voy de França Xica, 4 a Sancho de Ávila, 60-64 los laborables a las 8:00 en cualquier bici». */
 export function Sentence({
   choice,
@@ -98,9 +124,6 @@ export function Sentence({
   children?: ReactNode;
 }) {
   const m = t().trip;
-  const steps = DAY_QUARTERS.includes(choice.step)
-    ? DAY_QUARTERS
-    : [...DAY_QUARTERS, choice.step].sort((a, b) => a - b);
   return (
     <div className="sentence">
       <p>
@@ -136,13 +159,11 @@ export function Sentence({
           }}
         />{' '}
         {m.sentence.time(Math.floor(choice.step / 12))}{' '}
-        <AskSelect
+        <AskClock
           label={m.labels.time}
-          value={clockOf(choice.step)}
-          text={clockOf(choice.step)}
-          options={steps.map((s) => [clockOf(s), clockOf(s)] as const)}
-          onChange={(clock) => {
-            onChange({ step: stepOfClock(clock) ?? choice.step });
+          step={choice.step}
+          onStep={(step) => {
+            onChange({ step });
           }}
         />{' '}
         {m.sentence.bike}{' '}

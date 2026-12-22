@@ -15,6 +15,7 @@ import { LanguageSwitch } from '../../app/LanguageSwitch';
 import { MapBoundary } from '../../app/MapBoundary';
 import { MapMessage } from '../../app/MapMessage';
 import { Provenance } from '../../app/Provenance';
+import { useScheme } from '../../app/useScheme';
 import { t } from '../../i18n';
 import { formatMonths } from '../../shared/format';
 import { MinusIcon, PlusIcon } from '../../shared/icons';
@@ -34,6 +35,8 @@ import { pickDefaultSource, useSources } from '../stations/useStationData';
 import { DayCalendar } from './DayCalendar';
 import { DayTower } from './DayTower';
 import { Departures } from './Departures';
+import { IfItFails } from './IfItFails';
+import type { Picked } from './leg';
 import { Sentence } from './Sentence';
 import { StationPicker } from './StationPicker';
 import { TripStep } from './TripStep';
@@ -50,7 +53,9 @@ import {
 } from './trip';
 import { barsForTrip } from './tripBars';
 import { isMissing, useAllStations } from './useNearby';
-import { useTrip, useTripChoice, type Picked, type Trip } from './useTrip';
+import { backStepOf, reversed } from './tripChoice';
+import { useTrip, useTripChoice, type Trip } from './useTrip';
+import { WayBack } from './WayBack';
 import './trip.css';
 
 const CityMap = lazy(() => import('../scene/CityMap').then((m) => ({ default: m.CityMap })));
@@ -58,7 +63,6 @@ const CityMap = lazy(() => import('../scene/CityMap').then((m) => ({ default: m.
 const NONE: Picked = { from: null, to: null };
 const NO_STATIONS: readonly StationItem[] = [];
 const MINUTE = 60_000;
-const NOON = 144;
 
 const GRADE_COLOR: Record<Grade, string> = {
   good: 'var(--available)',
@@ -134,6 +138,12 @@ export function TripPage() {
     update(patch);
   };
 
+  const swap = () => {
+    if (choice === null) return;
+    change(reversed(choice));
+    setView('from');
+  };
+
   // --- Buscar estación --------------------------------------------------------------------------
   const [asking, setAsking] = useState<'from' | 'to' | null>(null);
   /** «Poner el mío» pregunta las dos, una detrás de otra. */
@@ -188,9 +198,7 @@ export function TripPage() {
     [clock],
   );
   const scheme = ms === null ? 'day' : schemeOf(lightOf(sunPosition(ms)));
-  useLayoutEffect(() => {
-    document.documentElement.dataset.scheme = scheme;
-  }, [scheme]);
+  useScheme(scheme, '--paper');
   useEffect(() => {
     document.title = `Barcelona Pulse: ${t().trip.name.toLowerCase()}`;
   }, []);
@@ -209,16 +217,26 @@ export function TripPage() {
         : barsForTrip(network, [trip.from, trip.to], trip.days, bike),
     [trip, network, bike],
   );
+  /** Falta un extremo por elegir: se enseña dónde está el otro. */
+  const alone = useMemo(() => {
+    if (choice === null || (choice.from === null) === (choice.to === null)) return null;
+    const station = network.find((s) => s.sourceStationId === (choice.from ?? choice.to));
+    return station === undefined
+      ? null
+      : { station, label: choice.from === null ? m.pinEnd : m.pinStart };
+  }, [choice, network, m]);
   const frame = useMemo(() => {
-    if (trip === null) return [];
+    if (trip === null) return alone === null ? [] : [alone.station];
     if (view === 'whole') return [trip.from.shown, trip.to.shown, trip.from.own, trip.to.own];
     const end = trip[view];
     // Con las tres más cercanas: si no hay otra que proponer, se ve igual qué hay alrededor.
     return [end.own, end.shown, ...end.stations.slice(1, 4)];
-  }, [trip, view]);
+  }, [trip, view, alone]);
   const frameKey = `${view}|${[...new Set(frame.map((s) => s.id))].join()}`;
   const pins = useMemo<readonly MapPin[]>(() => {
-    if (trip === null) return [];
+    if (trip === null) {
+      return alone === null ? [] : [{ id: alone.station.id, label: alone.label, tone: 'strong' }];
+    }
     if (view === 'whole') {
       return [
         { id: trip.from.shown.id, label: m.pinStart, tone: 'strong' },
@@ -237,7 +255,7 @@ export function TripPage() {
         tone: 'strong',
       },
     ];
-  }, [trip, view, m]);
+  }, [trip, view, alone, m]);
   const link = useMemo(
     () => (trip === null ? null : ([trip.from.shown, trip.to.shown] as const)),
     [trip],
@@ -335,7 +353,22 @@ export function TripPage() {
       </div>
     );
   } else if (choice !== null && (choice.from === null || choice.to === null)) {
-    result = <p className="trip__status">{m.choose}</p>;
+    const missing = choice.from === null ? 'from' : 'to';
+    result = (
+      <div className="trip__status">
+        <p>{m.choose}</p>
+        <button
+          type="button"
+          className="button button--strong"
+          onClick={() => {
+            setAskBoth(choice.from === null && choice.to === null);
+            setAsking(missing);
+          }}
+        >
+          {m.pickMissing[missing]}
+        </button>
+      </div>
+    );
   } else if (isMissing(from.state) || isMissing(to.state)) {
     result = (
       <p className="trip__status" role="alert">
@@ -443,6 +476,16 @@ export function TripPage() {
               )}
             </p>
           )}
+          <WayBack
+            trip={trip}
+            onStep={(back) => {
+              change({ back });
+            }}
+            onSwap={() => {
+              swap();
+              window.scrollTo({ top: 0 });
+            }}
+          />
         </div>
 
         <section className="trip__block">
@@ -460,6 +503,8 @@ export function TripPage() {
             }}
           />
         </section>
+
+        <IfItFails leg={trip} electric={bike === 'electric'} />
 
         <section className="trip__block">
           <h2>{m.days.open}</h2>
@@ -569,16 +614,8 @@ export function TripPage() {
                 </button>
               )}
               {choice.from !== null && choice.to !== null && (
-                <button
-                  type="button"
-                  className="link-button"
-                  onClick={() => {
-                    // Se va por la mañana y se vuelve por la tarde.
-                    change({ from: choice.to, to: choice.from, step: step < NOON ? 216 : 96 });
-                    setView('from');
-                  }}
-                >
-                  {m.back}
+                <button type="button" className="link-button" onClick={swap}>
+                  {backStepOf(choice) < step ? m.wayBack.seeOutward : m.back}
                 </button>
               )}
             </p>

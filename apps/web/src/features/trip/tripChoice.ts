@@ -1,4 +1,4 @@
-import { readParam, writeParams } from '../../shared/url';
+import { pageUrl, readParam, writeParams } from '../../shared/url';
 import { clockOf, MAX_RIDE, MIN_RIDE, stepOfClock, type BikeKind } from './trip';
 
 /** El trayecto que se pregunta: de dónde a dónde, qué días, a qué hora y en qué bici. */
@@ -9,6 +9,8 @@ export interface TripChoice {
   days: 'workday' | 'dayOff';
   step: number;
   bike: BikeKind;
+  /** A qué hora se vuelve; null, sin tocar: por la tarde si se va por la mañana, y al revés. */
+  back: number | null;
   /** Minutos en bici, si se han cambiado a mano; null, los estimados por la distancia. */
   ride: number | null;
 }
@@ -20,9 +22,12 @@ export const TRIP_PARAMS = {
   time: 'sale',
   bike: 'bici',
   ride: 'viaje',
+  back: 'vuelve',
 } as const;
 
 const EIGHT = 96;
+const NOON = 144;
+const SIX_PM = 216;
 
 /**
  * Un trayecto real de cada fuente para enseñar de qué va antes de poner el propio. El de Bicing es
@@ -35,7 +40,20 @@ const EXAMPLES: Readonly<Record<string, readonly [string, string]>> = {
 
 export function exampleOf(sourceId: string): TripChoice {
   const [from, to] = EXAMPLES[sourceId] ?? [null, null];
-  return { from, to, days: 'workday', step: EIGHT, bike: 'any', ride: null };
+  return { from, to, days: 'workday', step: EIGHT, bike: 'any', ride: null, back: null };
+}
+
+/** Se va por la mañana y se vuelve por la tarde, si no se dice otra cosa. */
+export function backStepOf({ step, back }: TripChoice): number {
+  return back ?? (step < NOON ? SIX_PM : EIGHT);
+}
+
+/** El mismo trayecto en el otro sentido: la vuelta pasa a ser la ida, a su hora. */
+export function reversed(choice: TripChoice): Partial<TripChoice> {
+  const step = backStepOf(choice);
+  // Sin guardar la hora que ya saldría sola: así la dirección no crece por ir y volver.
+  const back = choice.step === backStepOf({ ...choice, step, back: null }) ? null : choice.step;
+  return { from: choice.to, to: choice.from, step, back };
 }
 
 export function isExample(choice: TripChoice, sourceId: string): boolean {
@@ -69,6 +87,7 @@ function toRaw(c: TripChoice): Raw {
     time: clockParam(c.step),
     bike: c.bike === 'electric' ? 'electrica' : null,
     ride: c.ride === null ? null : String(c.ride),
+    back: c.back === null ? null : clockParam(c.back),
   };
 }
 
@@ -80,6 +99,7 @@ function fromRaw(raw: Raw): TripChoice {
     step: stepOfClock(raw.time) ?? EIGHT,
     bike: raw.bike === 'electrica' ? 'electric' : 'any',
     ride: rideFrom(raw.ride),
+    back: stepOfClock(raw.back),
   };
 }
 
@@ -103,6 +123,26 @@ export function choiceToUrl(choice: TripChoice | null): void {
   );
 }
 
+/**
+ * El trayecto que sale de una estación, o llega a ella: lo demás, como en el guardado. No lo cambia:
+ * es un enlace, y el guardado solo se pisa si después se toca algo.
+ */
+export function tripUrl(sourceId: string, end: 'from' | 'to', station: string): string {
+  const saved = storedChoice(sourceId) ?? { ...exampleOf(sourceId), from: null, to: null };
+  const other = end === 'from' ? 'to' : 'from';
+  const raw = toRaw({
+    ...saved,
+    [end]: station,
+    // De una estación a ella misma no hay trayecto: se pregunta la otra.
+    [other]: saved[other] === station ? null : saved[other],
+  });
+  return pageUrl(
+    Object.fromEntries(
+      Object.entries(TRIP_PARAMS).map(([key, name]) => [name, raw[key as keyof Raw]]),
+    ),
+  );
+}
+
 // --- En el navegador ---------------------------------------------------------------------------------
 
 const STORAGE_KEY = 'bp.trip';
@@ -122,6 +162,7 @@ export function storedChoice(sourceId: string): TripChoice | null {
       time: text(saved.time),
       bike: text(saved.bike),
       ride: text(saved.ride),
+      back: text(saved.back),
     });
     return choice.from === null || choice.to === null ? null : choice;
   } catch {

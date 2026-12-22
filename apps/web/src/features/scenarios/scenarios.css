@@ -66,6 +66,59 @@
   font-size: 0.9375rem;
 }
 
+/* La mira de Cobertura al usar el mapa con el teclado: el centro de la cruz es el sitio exacto. */
+.keyboard-aim {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.keyboard-aim svg {
+  position: absolute;
+  top: -22px;
+  left: -22px;
+}
+
+.keyboard-aim__halo,
+.keyboard-aim__cross {
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 7;
+}
+
+.keyboard-aim__cross {
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+
+.keyboard-aim__dot {
+  fill: var(--ink);
+  stroke: var(--paper);
+  stroke-width: 1.6;
+}
+
+.keyboard-aim__label {
+  position: absolute;
+  top: 32px;
+  left: 0;
+  width: max-content;
+  max-width: 280px;
+  padding: 7px 12px 8px;
+  border-radius: 5px;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 650;
+  line-height: 1.3;
+  text-align: center;
+  translate: -50% 0;
+}
+
+.keyboard-aim__keys {
+  margin-top: 3px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
 .radius-field__label,
 .area-field__label {
   display: flex;

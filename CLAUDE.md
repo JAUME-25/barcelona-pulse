@@ -139,8 +139,14 @@ Jaume ejecuta los comandos en Forge y pega la salida.
   `openTrip`, la portada.
 - La portada cuenta lo que pasó y no predice (ADR 0020): la API da hechos (`Features/Trips`) y la regla
   está solo en `features/trip/trip.ts`. Cambiar la hora, la bici o la estación no pide nada.
-- Los festivos salen de `Infrastructure/BarcelonaCalendar.cs` y solo los usa la portada: Ritmos y el patrón
-  de la ficha los cuentan aún como laborables.
+- Los festivos salen de `Infrastructure/BarcelonaCalendar.cs`: la portada, Ritmos y el patrón de la ficha los
+  cuentan con el fin de semana. En el contrato, los campos de Ritmos siguen llamándose `weekdays` y
+  `weekendDays`.
+- La regla de la portada está en `trip.ts`, y lo que junta un sentido, la vuelta y «si te falla», en `leg.ts`.
+- El buscador (`features/stations/search.ts`) lo comparten la portada y la ciudad. Un nombre en castellano que
+  no encuentra nada se añade a `SAME_WORD`, sin acentos.
+- Los iconos de `public/icons` salen de `favicon.svg` con `e2e/iconos.capture.ts`. El manifiesto es
+  `manifest.json` y no `.webmanifest`: ese tipo no está en el nginx de Forge.
 - Un control que se arrastra dentro de una página que se desplaza espera a saber si el gesto del dedo es
   horizontal (`Departures.tsx`): si actúa al apoyarlo, desplazar la página cambia el valor.
 - El reloj (`features/day/clock.ts`) vive fuera de React y avisa de dos cosas: cada fotograma (mapa y

@@ -10,15 +10,14 @@ reales del archivo público del Ajuntament, los huecos a la vista y la procedenc
 ![Barcelona a las 08:30 del 20 de agosto de 2026](apps/web/public/og.jpg)
 
 **Estado (22 de diciembre de 2026):** en marcha en https://pulse.jaumeperez.com con las cuatro semanas
-del 4 al 31 de mayo de 2026. La renovación de diciembre (diseño, API y web) está en el repositorio y
-pendiente de desplegar: [qué cambia](docs/renovacion-2026-12.md). Detalle en
-[docs/roadmap.md](docs/roadmap.md).
+del 4 al 31 de mayo de 2026. La renovación de diciembre (diseño, API y web) ya está publicada:
+[qué cambia](docs/renovacion-2026-12.md). Detalle y lo que viene, en [docs/roadmap.md](docs/roadmap.md).
 
 ## Qué hay
 
 - **Mi trayecto, la portada.** «Voy de A a B los laborables a las 8:00»: en cuántos de los días importados
-  había bici al salir y hueco al llegar, con las de siempre y con las de al lado, y cómo cambia saliendo
-  antes o después. Es lo que pasó, no una previsión. Tu trayecto se guarda en tu navegador.
+  había bici al salir y hueco al llegar, con las de siempre y con las de al lado, cómo cambia saliendo
+  antes o después, qué tal la vuelta y qué hacer si falla la de siempre. Es lo que pasó, no una previsión. Tu trayecto se guarda en tu navegador.
 - **Explorar la ciudad: cuatro lentes sobre el mismo mapa.** Estado: qué había en cada estación a cada hora. Cambios:
   dónde se acumulan y dónde se vacían las bicis entre dos horas. Ritmos: cómo es un laborable o un fin
   de semana típico. Cobertura: qué parte de la ciudad tiene una estación cerca, y qué pasa si añades,
@@ -73,8 +72,8 @@ docker compose run --rm api ingest bicing-archive --from 2026-08-17 --to 2026-08
 ```
 
 Con datos reales, la web los muestra por defecto. La portada admite
-`?de=539&a=211&sale=08:00&dias=finde&bici=electrica&viaje=20` (identificadores de origen; `viaje`, en
-minutos). «Explorar la ciudad» se abre con `?modo=estado`, y la URL admite `&fuente=demo` o
+`?de=539&a=211&sale=08:00&vuelve=18:00&dias=finde&bici=electrica&viaje=20` (identificadores de origen;
+`viaje`, en minutos). «Explorar la ciudad» se abre con `?modo=estado`, y la URL admite `&fuente=demo` o
 `&fuente=bicing-bcn`, `&dia=2026-08-20&hora=08:30` (hora de Barcelona), `&estacion=<id de origen>`,
 `&modo=balance&desde=07:00&hora=10:00` (Cambios), `&modo=ritmos`, `&vista=limites` y
 `#mapa=zoom/lat/lon/rumbo/inclinación`. Para un escenario:

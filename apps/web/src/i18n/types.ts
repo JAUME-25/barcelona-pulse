@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 // Formas de los datos que reciben los mensajes. Sin depender de los módulos de la aplicación:
 // los mensajes no importan nada de ella y así no hay ciclos.
 
@@ -60,3 +61,19 @@ export type SceneInput =
     }
   | { kind: 'street'; missing: string; bikes: string; reference: string }
   | { kind: 'balance'; high: number; low: number; altitude: number };
+
+/** La vuelta con las estaciones que conviene usar. */
+export interface Better {
+  from: ReactNode;
+  to: ReactNode;
+  /** «19 de 19». */
+  count: string;
+}
+
+/** Los días que la estación de siempre falló a una hora. */
+export interface Failure {
+  days: number;
+  clock: string;
+  station: ReactNode;
+  electric: boolean;
+}

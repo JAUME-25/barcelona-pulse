@@ -257,7 +257,8 @@ export function NetworkPanel({
             >
               {LIST_ORDERS.map((o) => (
                 <option key={o} value={o}>
-                  {m.orders[o]}
+                  {/* Con una búsqueda, por nombre es a igual acierto. */}
+                  {o === 'name' && query.trim() !== '' ? m.bestMatch : m.orders[o]}
                 </option>
               ))}
               {nearMe.me !== null && <option value="distance">{m.orders.distance}</option>}

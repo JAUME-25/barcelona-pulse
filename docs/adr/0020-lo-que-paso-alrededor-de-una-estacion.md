@@ -30,6 +30,12 @@ horas y sin el día.
   que las de siempre, no se propone andar.
 - **Cuándo salir:** a una hora de distancia como mucho, la más próxima que fue bien tres de cada cuatro
   días.
+- **Si falla la de siempre, esperar o ir a otra.** De los días que falló, en cuántos lo arreglaba esperar 5,
+  10 o 15 minutos y en cuántos ir a la más cercana que lo resolvía nueve de cada diez veces. Con menos de
+  tres fallos no se dice nada. Andar se cuenta a 75 m por minuto y seguir en bici a 250, sobre la línea
+  recta por 1,3: es una estimación, y se enseña como tal.
+- **La vuelta** es el mismo trayecto al revés con otra hora. No pide nada nuevo: cada estación trae ya las dos
+  series, la de coger y la de dejar.
 - **Laborables de verdad.** `BarcelonaCalendar` descuenta los festivos de Cataluña y los dos de la ciudad,
   calculados (los que se mueven salen de la Pascua). El 25 de mayo de 2026, Segunda Pascua, es fiesta.
 - **No se mezclan épocas.** Con más de 14 días sin importar entre dos, son periodos distintos: se cuenta
@@ -44,9 +50,8 @@ horas y sin el día.
   la fuente, como el día entero). Medido en local con 42 días importados.
 - Es lo que pasó, no una previsión, y la página lo dice. Con 19 laborables, un día es el 5 %: por eso
   salen «18 de 19» y no porcentajes.
-- Cuenta fotos cada 5 minutos: no dice cuánto se habría esperado ni si otra persona llegó antes a la última
-  bici.
-- «Ritmos» y el patrón de la ficha siguen contando los festivos como laborables: usan los resúmenes de la
-  ADR 0017, que solo separan el fin de semana. Un festivo entre 19 laborables apenas se nota ahí; si se
-  importan más meses, habría que pasarlos al mismo calendario.
+- Cuenta fotos cada 5 minutos: «esperando 10 minutos» es que a los 10 minutos había bici en la foto, no que la
+  cogiera quien esperaba.
+- «Ritmos» y el patrón de la ficha usan el mismo calendario desde el B8: un festivo cuenta con el fin de
+  semana en los tres sitios.
 - Un cambio excepcional del calendario oficial hay que añadirlo a mano.

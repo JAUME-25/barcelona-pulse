@@ -161,7 +161,7 @@ A cambio: la primera vez que alguien pide un día tarda un segundo, y la base oc
 - La portada cuenta 19 laborables de mayo: un día pesa un 5 %. Con más meses importados diría más.
 - El ámbar sobre blanco contrasta 1,8. Lo compensan la cara en sombra, el número y la lista, pero es el
   punto más flojo de la paleta.
-- En Cobertura no se pueden añadir ni mover estaciones con el teclado.
+- ~~En Cobertura no se pueden añadir ni mover estaciones con el teclado.~~ Resuelto en el B8.
 - El caso técnico y las tres capturas de jaumeperez.com enseñan todavía el diseño anterior.
 
 ## Para verla

@@ -2,6 +2,7 @@ import type { StationItem, StationState } from '../../api/client';
 import { t } from '../../i18n';
 import { distanceMeters } from './distance';
 import { stationName } from './names';
+import { rankStations } from './search';
 
 /**
  * Categoría que se dibuja en el mapa y en la lista. Es presentación: la decide el
@@ -76,20 +77,10 @@ export function countByAvailability(
 /** Comparación de nombres en español: «Pl. d'Espanya» junto a «Pl. de…», acentos sin peso. */
 const collator = new Intl.Collator('es', { sensitivity: 'base', ignorePunctuation: true });
 
-/** Sin acentos ni mayúsculas, y sin los signos que se escriben de varias formas: «paral·lel»,
- *  «paral.lel» y «parallel» son lo mismo, y «d’Urgell» y «d'Urgell» también. */
-export function normalizeForSearch(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .replace(/[·.'’`´]/g, '')
-    .toLowerCase();
-}
-
 /**
  * Las estaciones que se ven en la lista y en el mapa: las de las categorías activas, las que
  * casan con la búsqueda y, si se ha elegido uno, las del distrito (`''` son las que no tienen).
- * Por nombre.
+ * Primero las que mejor casan (el número más próximo, la calle, el barrio) y, a igual acierto, por nombre.
  */
 export function filterStations(
   stations: readonly StationItem[],
@@ -97,39 +88,13 @@ export function filterStations(
   visible: ReadonlySet<Availability>,
   district: string | null = null,
 ): StationItem[] {
-  const q = normalizeForSearch(query.trim());
-  return (
-    stations
-      .filter((s) => visible.has(availabilityOf(s.state)))
-      .filter((s) => district === null || (s.district ?? '') === district)
-      .map((s) => ({ s, name: stationName(s) }))
-      // Por el nombre que se ve y por el que publica la fuente, que puede traer palabras
-      // cortadas; y por el barrio y el distrito: «Gràcia» o «Poblenou» no suelen ir en el nombre.
-      .filter(
-        ({ s, name }) =>
-          q === '' ||
-          normalizeForSearch(name).includes(q) ||
-          normalizeForSearch(s.name).includes(q) ||
-          normalizeForSearch(s.sourceStationId).includes(q) ||
-          normalizeForSearch(s.neighbourhood ?? '').includes(q) ||
-          normalizeForSearch(s.district ?? '').includes(q),
-      )
-      .sort((a, b) => collator.compare(a.name, b.name))
-      .map(({ s }) => s)
-  );
-}
-
-/**
- * Por dónde casa una estación con la búsqueda, de más a menos: su número, su nombre, su barrio o su
- * distrito. «Gràcia» es antes la Vila de Gràcia que Vallcarca, que solo comparte distrito.
- */
-export function searchRank(station: StationItem, query: string): number {
-  const q = normalizeForSearch(query.trim());
-  const has = (text: string | null) => normalizeForSearch(text ?? '').includes(q);
-  if (normalizeForSearch(station.sourceStationId) === q) return 0;
-  if (has(stationName(station)) || has(station.name)) return 1;
-  if (has(station.neighbourhood)) return 2;
-  return has(station.district) ? 3 : 4;
+  const shown = stations
+    .filter((s) => visible.has(availabilityOf(s.state)))
+    .filter((s) => district === null || (s.district ?? '') === district);
+  return rankStations(shown, query)
+    .map(({ station, rank }) => ({ station, rank, name: stationName(station) }))
+    .sort((a, b) => a.rank - b.rank || collator.compare(a.name, b.name))
+    .map(({ station }) => station);
 }
 
 /**

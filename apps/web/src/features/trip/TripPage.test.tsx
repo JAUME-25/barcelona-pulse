@@ -108,6 +108,56 @@ describe('Mi trayecto', () => {
     expect(await verdict()).toContain('no quedaba ninguna eléctrica al salir');
   });
 
+  it('la vuelta sale en la misma página, a su hora, y se puede ver entera', async () => {
+    const log = api();
+    const user = userEvent.setup();
+    renderRoot('?de=1&a=4&sale=08:00');
+    await verdict();
+    const row = screen.getByRole('heading', { name: 'Y a la vuelta' }).closest('section');
+    if (row === null) throw new Error('Falta la vuelta');
+    // De Feina a Casa siempre hubo bici y sitio; a la ida, ningún día con las de siempre.
+    expect(row.textContent).toContain('4 de 4 días salió bien');
+    expect(row.textContent).toContain(
+      'Las dos bien el mismo día: 0 de 4 con las de siempre, 4 de 4 con las que mejor van.',
+    );
+    const asked = log.requests.length;
+    await user.selectOptions(within(row).getByRole('combobox'), '17:30');
+    await waitFor(() => {
+      expect(param('vuelve')).toBe('17:30');
+    });
+    await user.click(within(row).getByRole('button', { name: 'Verla entera' }));
+    await waitFor(() => {
+      expect(param('de')).toBe('4');
+    });
+    expect(param('sale')).toBe('17:30');
+    // La hora de ir era la que sale sola: no ensucia la dirección.
+    expect(param('vuelve')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Y a la ida' })).toBeTruthy();
+    expect(log.requests.slice(asked).filter((u) => u.pathname.endsWith('/nearby'))).toEqual([]);
+    await user.click(screen.getByRole('button', { name: 'Ver la ida' }));
+    await waitFor(() => {
+      expect(param('sale')).toBe('08:00');
+    });
+    expect(param('vuelve')).toBe('17:30');
+  });
+
+  it('si la de siempre falla, dice si compensa esperar o ir a otra', async () => {
+    api();
+    renderRoot('?de=1&a=4&sale=08:00');
+    await verdict();
+    const plan = screen
+      .getByRole('heading', { name: 'Si te falla la de siempre' })
+      .closest('section');
+    // Vacía tres días de cuatro, sin que llegara ninguna; al lado, Plaça tenía siempre.
+    expect(plan?.textContent).toContain('Sin bici: no esperes, ve a Plaça');
+    expect(plan?.textContent).toContain(
+      'De los 3 días que a las 8:00 no quedaba ninguna bici en Casa, la conseguías:',
+    );
+    expect(plan?.textContent).toContain('Esperando 15 min0 de 3');
+    // Sin hueco falló un día: de uno no se saca un consejo.
+    expect(plan?.textContent).not.toContain('Sin hueco');
+  });
+
   it('elegir otra de las cercanas la compara, y se puede volver a la recomendada', async () => {
     api();
     const user = userEvent.setup();
@@ -237,6 +287,33 @@ describe('de una página a otra', () => {
     expect(await verdict()).toContain('4 de 4 con estas dos');
     expect(param('de')).toBe('1');
     expect(param('modo')).toBeNull();
+  });
+
+  it('desde la ficha de una estación se sale de ella, con lo demás como en el guardado', async () => {
+    const trip = { source: source.id, from: '3', to: '5', time: '09:15', back: '17:00' };
+    localStorage.setItem('bp.trip', JSON.stringify(trip));
+    api();
+    const user = userEvent.setup();
+    renderRoot('?modo=estado&estacion=1');
+    await user.click(await screen.findByRole('link', { name: 'Salir de aquí' }));
+    await verdict();
+    expect(window.location.search).toBe('?de=1&a=5&sale=09%3A15&vuelve=17%3A00');
+    expect(JSON.parse(localStorage.getItem('bp.trip') ?? '')).toMatchObject(trip);
+  });
+
+  it('sin trayecto guardado, pregunta la estación que falta', async () => {
+    api();
+    const user = userEvent.setup();
+    renderRoot('?modo=estado&estacion=4');
+    await user.click(await screen.findByRole('link', { name: 'Llegar aquí' }));
+    await user.click(await screen.findByRole('button', { name: 'Elegir dónde la cojo' }));
+    const dialog = await screen.findByRole('dialog', { name: '¿Dónde coges la bici?' });
+    await user.click(await within(dialog).findByRole('button', { name: /^Plaça/ }));
+    expect(await verdict()).toContain('de 4 días');
+    await waitFor(() => {
+      expect(param('de')).toBe('3');
+    });
+    expect(param('a')).toBe('4');
   });
 
   it('un día del calendario se abre en el mapa a esa hora y en esa estación', async () => {

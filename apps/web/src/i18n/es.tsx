@@ -20,8 +20,10 @@ import {
 } from './intl';
 import type {
   AvailabilityKey,
+  Better,
   ChangeKind,
   CoverageKey,
+  Failure,
   IngestionTotalsInput,
   ListOrderKey,
   NoEffectInput,
@@ -129,6 +131,7 @@ export const es = {
     failed: 'No se han podido contar los días.',
     missing: 'Esa estación no está en los datos. Elige otra.',
     choose: 'Elige dónde coges la bici y dónde la dejas, y te digo cuántos días salió bien.',
+    pickMissing: { from: 'Elegir dónde la cojo', to: 'Elegir dónde la dejo' },
     noData: 'A esa hora no hay datos para saberlo. Prueba otra.',
     result: 'Cuántos días salió bien',
     /** Detrás de una cifra grande: «3 de 19 días salió bien con las de siempre». */
@@ -189,11 +192,82 @@ export const es = {
       n === 1 ? 'Ver la otra que hay cerca' : `Ver las ${String(n)} que hay cerca`,
     alone: 'No hay ninguna otra a menos de 400 m.',
     recommended: 'recomendada',
+    recommendedWhy: (clock: string) =>
+      `La recomendada es la que menos falla de un cuarto de hora antes a uno después de ${theClock(clock)}, por si no sales en punto.`,
     own: 'la tuya',
     pinBest: 'mejor esta',
     pinOther: 'esta otra',
     pinStart: 'Salida',
     pinEnd: 'Llegada',
+    wayBack: {
+      title: 'Y a la vuelta',
+      outward: 'Y a la ida',
+      seeOutward: 'Ver la ida',
+      whole: 'Verla entera',
+      leaving: (hour: number): string => (hour === 1 ? 'Saliendo a la' : 'Saliendo a las'),
+      time: 'Hora de salida del otro sentido',
+      worked: 'días salió bien',
+      usual: 'Con las de siempre.',
+      better: {
+        both: ({ from, to, count: n }: Better): ReactNode => (
+          <>
+            Cogiéndola en {from} y dejándola en {to}, {n}.
+          </>
+        ),
+        from: ({ from, count: n }: Better): ReactNode => (
+          <>
+            Cogiéndola en {from}, {n}.
+          </>
+        ),
+        to: ({ to, count: n }: Better): ReactNode => (
+          <>
+            Dejándola en {to}, {n}.
+          </>
+        ),
+      },
+      both: (usual: string, other: string | null) =>
+        `Las dos bien el mismo día: ${usual} con las de siempre${other === null ? '' : `, ${other} con las que mejor van`}.`,
+    },
+    fails: {
+      title: 'Si te falla la de siempre',
+      go: {
+        pickup: (station: ReactNode): ReactNode => <>Sin bici: no esperes, ve a {station}</>,
+        dropoff: (station: ReactNode): ReactNode => (
+          <>Sin hueco: no esperes, sigue hasta {station}</>
+        ),
+      },
+      wait: {
+        pickup: (minutes: number) => `Sin bici: espera, en ${String(minutes)} min solía llegar una`,
+        dropoff: (minutes: number) =>
+          `Sin hueco: espera, en ${String(minutes)} min solía quedar uno`,
+      },
+      neither: {
+        pickup: 'Sin bici: ni esperar ni ir a otra solía arreglarlo',
+        dropoff: 'Sin hueco: ni esperar ni ir a otra solía arreglarlo',
+      },
+      when: {
+        pickup: ({ days, clock, station, electric }: Failure): ReactNode => (
+          <>
+            De los {days} días que a {theClock(clock)} no quedaba ninguna{' '}
+            {electric ? 'eléctrica' : 'bici'} en {station}, la conseguías:
+          </>
+        ),
+        dropoff: ({ days, clock, station }: Failure): ReactNode => (
+          <>
+            De los {days} días que a {theClock(clock)} no había hueco en {station}, la dejabas:
+          </>
+        ),
+      },
+      waiting: (minutes: number) => `Esperando ${String(minutes)} min`,
+      going: (station: ReactNode): ReactNode => <>En {station}</>,
+      trek: {
+        pickup: (distance: string, minutes: number) =>
+          `a ${distance}, unos ${String(minutes)} min a pie`,
+        dropoff: (distance: string, minutes: number) =>
+          `a ${distance}, ${minutes === 1 ? 'un minuto más' : `unos ${String(minutes)} min más`} en bici`,
+      },
+      note: 'Contado con una foto cada 5 minutos: entre una y otra, alguien pudo adelantarse.',
+    },
     adopt: 'Quedarme con estas',
     reset: 'Volver a la recomendada',
     leave: {
@@ -238,9 +312,11 @@ export const es = {
     picker: {
       from: '¿Dónde coges la bici?',
       to: '¿Dónde la dejas?',
-      search: 'Nombre, calle o barrio',
+      search: 'Calle y número, o barrio',
       near: 'Las más cerca de mí',
-      none: 'Ninguna estación coincide.',
+      none: 'Ninguna estación coincide. Prueba con otra calle de cerca o con el barrio.',
+      closestNumber: (n: number) =>
+        `No hay ninguna en el ${String(n)}: primero, las de número más próximo.`,
       more: 'Escribe algo más para acotar.',
       close: 'Cerrar',
       loading: 'Cargando estaciones…',
@@ -353,7 +429,7 @@ export const es = {
     loading: 'Cargando los ritmos…',
     failed: 'No se han podido cargar los ritmos.',
     kindLabel: 'Tipo de día',
-    typical: { weekday: 'Un laborable cualquiera', weekend: 'Un sábado o un domingo' },
+    typical: { weekday: 'Un laborable cualquiera', weekend: 'Un fin de semana o festivo' },
     typicalShort: { weekday: 'Laborable típico', weekend: 'Fin de semana típico' },
     bigHour: (hour: number) => `${String(hour)}–${String(hour + 1)} h`,
     /** Lo que pasa a esa hora, en la media de todos los días de ese tipo. */
@@ -464,7 +540,7 @@ export const es = {
     loading: 'Cargando estaciones…',
     search: 'Buscar estación',
     /** Qué se puede escribir: la búsqueda casa con el nombre, la calle, el barrio y el distrito. */
-    searchPlaceholder: 'Nombre, calle o barrio',
+    searchPlaceholder: 'Calle y número, o barrio',
     count: (shown: number, total: number) =>
       shown === total
         ? count(total, 'estación', 'estaciones')
@@ -481,6 +557,8 @@ export const es = {
       ebikes: 'Más eléctricas',
       distance: 'Más cerca de mí',
     } as Record<ListOrderKey, string>,
+    /** El orden «Nombre» mientras se busca. */
+    bestMatch: 'Lo más parecido',
     nearMe: 'Cerca de mí',
     locating: 'Buscándote…',
     located:
@@ -591,7 +669,7 @@ export const es = {
     weekdays: 'Laborables',
     weekend: 'Fin de semana',
     days: (n: number) => (n === 1 ? '1 día' : `${String(n)} días`),
-    holidays: 'Los festivos cuentan como laborables.',
+    holidays: 'Los festivos de Barcelona cuentan con el fin de semana.',
     emptyMost: (hour: number, share: string) =>
       `De ${String(hour)} a ${String(hour + 1)} h estuvo sin bicis el ${share} del tiempo.`,
     emptyRare: 'Casi nunca se quedó sin bicis.',
@@ -613,6 +691,9 @@ export const es = {
 
   detail: {
     back: 'Volver a la lista',
+    trip: 'En tu trayecto',
+    tripFrom: 'Salir de aquí',
+    tripTo: 'Llegar aquí',
     neverReported: 'Esta estación no ha enviado ninguna observación hasta el momento mostrado.',
     /** «La última observación es de las 07:45» el mismo día; si no, «del 12 de junio de 2025, 10:54». */
     lastObservation: (p: {
@@ -1024,6 +1105,19 @@ export const es = {
       remove: { label: 'Quitar', hint: 'Toca una estación para sacarla del escenario.' },
     },
     toolDefault: 'Elige una herramienta para cambiar la red.',
+    /** Junto a la mira, al usar el mapa con el teclado. */
+    aim: {
+      add: 'Intro: poner aquí una estación',
+      placed: (name: string) => `${name}, puesta aquí`,
+      nothing: 'Lleva la mira a una estación',
+      grab: (name: string) => `Intro: coger ${name}`,
+      drop: (name: string) => `Intro: dejar aquí ${name}`,
+      remove: (name: string) => `Intro: quitar ${name}`,
+      gone: (name: string) => `${name} ya está quitada`,
+      outside: 'Fuera de la zona del servicio',
+      keys: 'Flechas: mover el mapa · Esc: volver',
+      keysHeld: 'Flechas: mover el mapa · Esc: soltar',
+    },
     radius: 'Radio',
     radiusValue: (radius: number) => `${String(radius)} metros`,
     area: 'Área de estudio',

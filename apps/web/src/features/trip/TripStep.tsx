@@ -1,8 +1,8 @@
 import { t } from '../../i18n';
 import { distanceLabel } from '../stations/distance';
 import { stationName } from '../stations/names';
-import { gradeOf, type NearbyStation } from './trip';
-import type { TripEnd } from './useTrip';
+import { clockOf, gradeOf, type NearbyStation } from './trip';
+import type { LegEnd } from './leg';
 import type { ReactNode } from 'react';
 
 function Name({ station }: { station: NearbyStation }) {
@@ -20,7 +20,7 @@ export function TripStep({
   onPick,
   children,
 }: {
-  end: TripEnd;
+  end: LegEnd;
   electric: boolean;
   /** null, la recomendada. */
   onPick: (id: number | null) => void;
@@ -56,6 +56,7 @@ export function TripStep({
       ) : (
         <details className="trip-step__around">
           <summary>{m.around(around)}</summary>
+          {best !== own && <p className="note">{m.recommendedWhy(clockOf(end.step))}</p>}
           <ul>
             {stations.map((s) => {
               const n = end.tally(s);

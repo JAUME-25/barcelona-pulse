@@ -30,6 +30,10 @@ de tu estación»), para que la aplicación sirva a quien hace siempre el mismo 
   días («18 de 19»), no en porcentajes. Debajo, por qué falló: sin bici, sin hueco o cerrada.
 - **Qué hacer**: dónde cogerla, dónde dejarla y a cuántos metros está. Se despliegan las demás de cerca,
   para elegir otra.
+- **Y a la vuelta**: el mismo trayecto al revés, por la tarde si se va por la mañana, con los días que
+  salieron bien las dos cosas. «Verla entera» le da la vuelta a la página.
+- **Si te falla la de siempre**: esperar o ir a otra, con los días de cada opción. Solo si falló tres días o
+  más; con menos no hay de qué sacar un consejo.
 - **A qué hora salir**: el gráfico es también el mando, una hora arriba y abajo. Con el dedo, deslizar en
   vertical mueve la página y no la hora.
 - **Día por día**: cada día lleva al mapa, a esa hora y en esa estación, para comprobarlo.
@@ -118,14 +122,16 @@ del mapa.
 Bicis y anclajes en grande; debajo, los anclajes uno a uno, como están en la calle. Después, su curva
 de ese día, cómo suele estar (por hora, en laborables y en fin de semana), las cinco más cercanas y sus
 altas, bajas y cambios con fecha. Si la suma no llega a la capacidad, los que faltan salen como «sin
-explicar».
+explicar». «Salir de aquí» y «Llegar aquí» la ponen en «Mi trayecto».
 
 ## Buscar
 
 - «¿Qué buscas?»: todo, una bici, una eléctrica o aparcar. Cambia el número, el filtro y lo que se
   atenúa en un solo gesto.
 - La leyenda es también el filtro y lleva los recuentos. El buscador encuentra por nombre, calle,
-  barrio o distrito, sin acentos.
+  barrio o distrito, sin acentos, en catalán o en castellano. Con un número de portal, salen primero las más
+  próximas de esa calle y se dice que en ese número no hay ninguna. Quien busca una calle no recibe el barrio
+  entero (`features/stations/search.ts`).
 - «Cerca de mí» pide la ubicación solo al pulsarlo. No sale del navegador, no va en la URL y «Copiar
   enlace» quita la posición del mapa mientras se sepa.
 

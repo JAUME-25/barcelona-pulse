@@ -12,6 +12,7 @@ Actualizado el 22 de diciembre de 2026.
 | **B5** Demo y portfolio | En curso | Demo estable y desplegada, rendimiento medido, caso técnico. |
 | **B6** Renovación | Hecho | Diseño, API y web nuevos, probados en escritorio y móvil. |
 | **B7** Una portada útil | Hecho | Quien hace siempre el mismo trayecto sabe qué estaciones usar y a qué hora salir. |
+| **B8** El trayecto entero | Hecho en local | La vuelta, qué hacer si falla la de siempre y un buscador que entiende cómo se habla. |
 
 ## Decisiones tomadas
 
@@ -728,11 +729,26 @@ lo que pasó, no predice, y funciona con el histórico que ya hay: no necesita e
   dirección y si son de fiar) y «La ficha de tu estación».
 - Con el tiempo real encendido, la misma página podría decir también cómo está ahora cada estación.
 
+## B8: el trayecto entero (22-12-2026)
+
+Sin migraciones ni rutas nuevas en la API.
+
+- **La vuelta.** Debajo de la ida, los días que salió bien volver y los que salieron bien las dos cosas el
+  mismo día. Se puede ver entera y cambiarle la hora.
+- **«Si te falla la de siempre».** De los días que falló, en cuántos lo arreglaba esperar 5, 10 o 15 minutos
+  y en cuántos ir a la de al lado (ADR 0020).
+- **El buscador** entiende calle y número («Rosselló 230» da las más próximas), los tipos de vía en catalán,
+  castellano o abreviados, y los nombres en castellano («paseo de Gracia», «Provenza»). Vale en la portada y
+  en la ciudad.
+- **De la ficha al trayecto:** «Salir de aquí» y «Llegar aquí».
+- **Festivos:** Ritmos y el patrón de la ficha los cuentan ya con el fin de semana, como la portada.
+- **Cobertura con el teclado:** se elige la herramienta, el foco pasa al mapa y una mira marca el sitio.
+- **Instalable:** manifiesto e iconos para la pantalla de inicio. Sin conexión no funciona.
+
 ## Siguiente
 
-1. Que Jaume la use y diga qué no le convence.
-2. Desplegar. El primer despliegue lleva una migración que rellena una tabla con la API parada
-   (`docs/despliegue.md`, «El despliegue de la renovación»).
+1. Que Jaume use el B8 y diga qué no le convence.
+2. Desplegar el B8.
 3. Regenerar las tres capturas de la página de jaumeperez.com y poner al día `docs/caso-tecnico.md`:
    las dos cosas enseñan el diseño anterior.
 4. Tiempo real: el servicio está hecho y apagado (ADR 0018). Falta que el portal admita la IP del VPS.
@@ -752,12 +768,12 @@ lo que pasó, no predice, y funciona con el histórico que ya hay: no necesita e
   aún supone los de antes hasta la versión siguiente, incluidos los minutos antes de la primera
   publicación del día ya importado. Para resolverlo del todo, guardar cuándo se vio por última
   vez cada versión (migración).
-- «Ritmos» y el patrón de la ficha cuentan los festivos entre semana como laborables; la portada, no
-  (ADR 0020). Pasarlos a `BarcelonaCalendar` pide recalcular lo que sale de `station_hours`.
 - Si alguien cambia un escenario de cobertura a medio calcular, PostGIS corta la consulta con un error de
   GEOS y la API lo apunta como un 500. Nadie lo ve, pero ensucia el registro.
-- Cobertura: añadir y mover estaciones sin ratón ni pantalla táctil (hoy con el
-  teclado solo se deshace).
+- Cobertura con el teclado: probarla con un lector de pantalla.
+- Buscar por parada de metro o por sitio: «plaza España» no encuentra nada, porque ninguna estación se llama
+  así. Pide un listado de lugares de OpenStreetMap.
+- Ritmos junta todos los días importados: mayo y agosto no se parecen, y la portada ya los separa.
 - Probar en un teléfono de verdad: la hoja, la franja y el mapa con los dedos. Hasta ahora, móvil emulado.
 - Índice no único en `station_versions(station_id)` si las consultas de detalle crecen.
 - Fuentes: aclarar condiciones del GBFS del operador antes de cualquier uso.

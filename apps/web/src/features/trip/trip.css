@@ -399,6 +399,12 @@
   cursor: pointer;
 }
 
+.trip-step__around .note {
+  max-width: 34em;
+  margin-top: 4px;
+  text-wrap: pretty;
+}
+
 .trip-step__around ul {
   margin: 6px -10px 0;
 }
@@ -477,6 +483,93 @@
 
 .trip__adopt:empty {
   display: none;
+}
+
+.trip-step--back {
+  margin-top: 18px;
+}
+
+.trip-step--back h3 small {
+  display: inline;
+}
+
+/* La hora, en el renglón que las otras dos dedican al nombre de la estación. */
+.trip-step__clock {
+  grid-row: 2;
+  font-size: 1.375rem;
+  font-weight: 740;
+  line-height: 1.2;
+}
+
+.trip-step--back .trip-step__count {
+  grid-row: 1 / 3;
+  grid-column: 2;
+}
+
+.trip-step__both {
+  grid-column: 1 / -1;
+  max-width: 34em;
+  margin-top: 6px;
+  text-wrap: pretty;
+}
+
+.trip-step--back > .link-button {
+  margin-top: 8px;
+}
+
+/* --- Si te falla ------------------------------------------------------------------------------ */
+.plan-b {
+  margin-top: 16px;
+}
+
+.plan-b + .plan-b {
+  margin-top: 26px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.plan-b h3 {
+  max-width: 24em;
+  font-size: 1.1875rem;
+  font-weight: 720;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.plan-b p {
+  max-width: 36em;
+  margin-top: 4px;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+.plan-b ul {
+  margin-top: 10px;
+}
+
+.plan-b li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(96px, 34%) 4.6em;
+  gap: 12px;
+  align-items: center;
+  min-height: 34px;
+  padding: 3px 0;
+  line-height: 1.25;
+}
+
+.plan-b li small {
+  display: block;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
+  font-weight: 450;
+}
+
+.plan-b li[data-chosen] {
+  font-weight: 700;
+}
+
+.plan-b + .note {
+  margin-top: 14px;
 }
 
 /* --- A qué hora ------------------------------------------------------------------------------- */
@@ -980,6 +1073,19 @@
     gap: 10px;
   }
 
+  .trip-step__clock {
+    font-size: 1.1875rem;
+  }
+
+  .plan-b h3 {
+    font-size: 1.125rem;
+  }
+
+  .plan-b li {
+    grid-template-columns: minmax(0, 1fr) 72px 4.4em;
+    gap: 10px;
+  }
+
   .departures__bars {
     height: 108px;
   }
@@ -993,6 +1099,14 @@
   .day-calendar__none {
     min-height: 46px;
     padding: 4px 8px 4px 6px;
+  }
+
+  /* «fiesta 25» no cabe en un renglón: el motivo, encima del número. */
+  .day-calendar__none {
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    line-height: 1.15;
   }
 
   .day-calendar__grid[data-columns='7'] .day-calendar__day {

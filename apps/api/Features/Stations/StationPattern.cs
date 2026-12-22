@@ -7,7 +7,7 @@ using NpgsqlTypes;
 
 namespace BarcelonaPulse.Api.Features.Stations;
 
-/// <summary>Laborable (de lunes a viernes; los festivos cuentan como laborables) o fin de semana.</summary>
+/// <summary>Laborable (de lunes a viernes sin los festivos de Barcelona), o fin de semana y festivos.</summary>
 public enum PatternDayType
 {
     Weekday,
@@ -136,7 +136,7 @@ public static class StationPattern
         var source = station.Source;
         var days = await SourceDays.GetAsync(db, source.Id, ct);
         var localDays = days.Select(LocalDay.For).ToList();
-        var weekend = days.Select(IsWeekend).ToArray();
+        var weekend = days.Select(d => !BarcelonaCalendar.IsWorkday(d)).ToArray();
 
         var hours = new List<PatternHour>();
         var connection = (NpgsqlConnection)db.Database.GetDbConnection();
@@ -196,10 +196,8 @@ public static class StationPattern
             (int)Step.TotalMinutes,
             (int)source.StalenessTolerance.TotalMinutes,
             AvailabilitySql.FewBikesMax,
-            [.. days.Where(d => !IsWeekend(d))],
-            [.. days.Where(IsWeekend)],
+            [.. days.Where(BarcelonaCalendar.IsWorkday)],
+            [.. days.Where(d => !BarcelonaCalendar.IsWorkday(d))],
             hours);
     }
-
-    private static bool IsWeekend(DateOnly day) => day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
 }

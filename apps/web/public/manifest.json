@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "name": "Barcelona Pulse",
+  "short_name": "Pulse",
+  "description": "Tu trayecto en Bicing con datos abiertos: en cuántos días hubo bici al salir y sitio al llegar.",
+  "lang": "es",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#cfe0ef",
+  "theme_color": "#f3f6fb",
+  "icons": [
+    { "src": "/icons/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    {
+      "src": "/icons/icono-lleno-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    { "name": "Mi trayecto", "url": "/" },
+    { "name": "Explorar la ciudad", "url": "/?modo=estado" }
+  ]
+}
