@@ -46,6 +46,11 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__Postgres: *db-connection
       Cors__AllowedOrigins: ${CORS_ALLOWED_ORIGINS:-}
+      # En producción son 120 (appsettings.json): las pruebas de navegador en paralelo los agotan.
+      RateLimiting__PermitPerMinute: ${API_RATE_LIMIT:-600}
+      # Tiempo real, apagado mientras el .env no lo pida (docs/data-sources.md).
+      BicingLive__Enabled: ${BICING_LIVE_ENABLED:-false}
+      BicingLive__Token: ${OPENDATA_BCN_TOKEN:-}
     ports:
       - "127.0.0.1:${API_PORT:-5080}:8080"
     depends_on:

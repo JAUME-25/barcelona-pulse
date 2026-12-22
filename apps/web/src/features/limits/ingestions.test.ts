@@ -16,11 +16,12 @@ function run(
       | 'stationsRejected'
     >
   > = {},
-  extra: Partial<Pick<IngestionItem, 'status' | 'purgedAt' | 'rejections'>> = {},
+  extra: Partial<Pick<IngestionItem, 'status' | 'purgedAt' | 'rejections' | 'runs'>> = {},
 ): IngestionItem {
   const from = `${days[0] ?? ''}T22:00:00+00:00`;
   return {
     id,
+    runs: 1,
     startedAt: '2026-10-06T22:51:15+00:00',
     finishedAt: '2026-10-06T22:51:18+00:00',
     status: 'succeeded_with_issues',
@@ -113,6 +114,15 @@ describe('lo que entró cada día', () => {
       run(2, ['2026-05-06'], { observationsAccepted: 100 }),
     ]);
     expect(rows[0]).toMatchObject({ runs: 2, accepted: 200, purged: false });
+  });
+
+  it('las instantáneas en directo llegan sumadas por día y cuentan todas', () => {
+    const rows = byDay([
+      run(300, ['2026-11-03'], { observationsAccepted: 90_000 }, { runs: 288 }),
+      run(301, ['2026-11-03'], { observationsDuplicate: 90_000 }),
+    ]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ runs: 289, accepted: 90_000, duplicate: 90_000 });
   });
 
   it('las sumas y la frase que las dice, en cada idioma', () => {

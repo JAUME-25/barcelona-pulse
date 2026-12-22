@@ -13,7 +13,7 @@ public static class StationQueries
     public const int MaxStations = 1000;
 
     /// <summary>
-    /// Tope de las consultas de estado y fotogramas (segundos). Tardan milisegundos; si un día
+    /// Tope de las consultas de estado y de un día (segundos). Tardan milisegundos; si un día
     /// se atascan, mejor un fallo claro de la API a los 10 s que el corte de nginx a los 30.
     /// </summary>
     public const int QueryTimeoutSeconds = 10;

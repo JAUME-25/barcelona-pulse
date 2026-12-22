@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 import type { StationState } from '../../api/client';
 import { stationFixture } from '../../test/fixtures';
 import {
-  activePreset,
+  activeGoal,
   availabilityOf,
   countByAvailability,
   filterStations,
+  GOAL_VIEW,
   lacksDocks,
-  PRESET_VIEW,
+  searchRank,
   sortStations,
   AVAILABILITY_ORDER,
 } from './availability';
@@ -60,6 +61,19 @@ describe('availabilityOf', () => {
     expect(availabilityOf(state({ bikesAvailable: 3 }))).toBe('few');
     expect(availabilityOf(state({ bikesAvailable: 1 }))).toBe('few');
     expect(availabilityOf(state({ bikesAvailable: 4 }))).toBe('available');
+  });
+});
+
+describe('searchRank', () => {
+  it('antes el número y el nombre que el barrio, y el barrio que el distrito', () => {
+    const gracia = { neighbourhood: 'la Vila de Gràcia', district: 'Gràcia' };
+    const at = (id: number, name: string, place = gracia) =>
+      stationFixture({ id, name, sourceStationId: String(id), ...place });
+    const vallcarca = { neighbourhood: 'Vallcarca i els Penitents', district: 'Gràcia' };
+    expect(searchRank(at(211, 'C/ SANCHO DE AVILA, 60'), '211')).toBe(0);
+    expect(searchRank(at(5, 'C/ GRAN DE GRÀCIA, 1', vallcarca), 'gracia')).toBe(1);
+    expect(searchRank(at(6, 'C/ BONAVISTA, 14'), 'Gràcia')).toBe(2);
+    expect(searchRank(at(7, 'AV. VALLCARCA, 11', vallcarca), 'gracia')).toBe(3);
   });
 });
 
@@ -190,20 +204,23 @@ describe('sortStations', () => {
   });
 });
 
-describe('los atajos de la leyenda', () => {
-  it('cada uno deja a la vista lo que sirve y pone el número que importa', () => {
-    expect([...PRESET_VIEW.bike.visible].sort()).toEqual(['available', 'few', 'full']);
-    expect(PRESET_VIEW.bike.numberMode).toBe('bikes');
-    expect([...PRESET_VIEW.park.visible].sort()).toEqual(['available', 'empty', 'few']);
-    expect(PRESET_VIEW.park.numberMode).toBe('docks');
+describe('qué se busca', () => {
+  it('cada opción deja a la vista lo que sirve y pone la altura que importa', () => {
+    expect([...GOAL_VIEW.bike.visible].sort()).toEqual(['available', 'few', 'full']);
+    expect(GOAL_VIEW.bike.numberMode).toBe('bikes');
+    expect([...GOAL_VIEW.ebike.visible].sort()).toEqual(['available', 'few', 'full']);
+    expect(GOAL_VIEW.ebike.numberMode).toBe('ebikes');
+    expect([...GOAL_VIEW.park.visible].sort()).toEqual(['available', 'empty', 'few']);
+    expect(GOAL_VIEW.park.numberMode).toBe('docks');
   });
 
-  it('está activo solo si lo visible y el número coinciden exactamente', () => {
-    expect(activePreset(PRESET_VIEW.park.visible, 'docks')).toBe('park');
-    expect(activePreset(PRESET_VIEW.park.visible, 'bikes')).toBeNull();
-    expect(activePreset(PRESET_VIEW.bike.visible, 'bikes')).toBe('bike');
-    expect(activePreset(new Set(AVAILABILITY_ORDER), 'bikes')).toBeNull();
-    expect(activePreset(new Set(['available']), 'bikes')).toBeNull();
+  it('está elegida solo si lo visible y la altura coinciden exactamente', () => {
+    expect(activeGoal(GOAL_VIEW.park.visible, 'docks')).toBe('park');
+    expect(activeGoal(GOAL_VIEW.park.visible, 'bikes')).toBeNull();
+    expect(activeGoal(GOAL_VIEW.bike.visible, 'bikes')).toBe('bike');
+    expect(activeGoal(GOAL_VIEW.bike.visible, 'ebikes')).toBe('ebike');
+    expect(activeGoal(new Set(AVAILABILITY_ORDER), 'bikes')).toBe('all');
+    expect(activeGoal(new Set(['available']), 'bikes')).toBeNull();
   });
 
   it('con el número de anclajes se atenúa la que no tiene ninguno libre, si se sabe', () => {

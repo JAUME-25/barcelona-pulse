@@ -80,18 +80,18 @@ public sealed class TimelineSummaryTests(PostgisDatabase database) : IClassFixtu
 
         await using var db = database.CreateContext();
         var dataSource = await db.DataSources.AsNoTracking().SingleAsync(s => s.Id == source, TestContext.Current.CancellationToken);
-        var rebuilt = await TimelineSummaries.RebuildAsync(db, dataSource, TestContext.Current.CancellationToken);
+        var rebuilt = await HistorySummaries.RebuildAsync(db, dataSource, TestContext.Current.CancellationToken);
         Assert.Equal(source, rebuilt.SourceId);
         // De la primera observación (el 19 a las 10:00) a la última (el 21 a las 10:07) más los 30
-        // min de tolerancia, en la rejilla de 5 min.
+        // min de tolerancia, en horas enteras.
         Assert.Equal(LocalDay.For(Aug(19)).StartUtc.AddHours(10), rebuilt.From);
-        Assert.Equal(LocalDay.For(Aug(21)).StartUtc.AddHours(10).AddMinutes(40), rebuilt.To);
+        Assert.Equal(LocalDay.For(Aug(21)).StartUtc.AddHours(10).AddMinutes(55), rebuilt.To);
         Assert.Equal(incremental, await RowsAsync(source));
 
         // Con resumen, no hay nada que calcular; sin él (la primera vez), se calcula entero.
-        Assert.DoesNotContain(await TimelineSummaries.RebuildMissingAsync(db, TestContext.Current.CancellationToken), r => r.SourceId == source);
+        Assert.DoesNotContain(await HistorySummaries.RebuildMissingAsync(db, TestContext.Current.CancellationToken), r => r.SourceId == source);
         await db.TimelineSummaries.Where(s => s.SourceId == source).ExecuteDeleteAsync(TestContext.Current.CancellationToken);
-        var missing = await TimelineSummaries.RebuildMissingAsync(db, TestContext.Current.CancellationToken);
+        var missing = await HistorySummaries.RebuildMissingAsync(db, TestContext.Current.CancellationToken);
         Assert.Contains(missing, r => r.SourceId == source && r.From == rebuilt.From && r.To == rebuilt.To);
         Assert.Equal(incremental, await RowsAsync(source));
     }

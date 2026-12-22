@@ -1,11 +1,8 @@
-import type { StationItem, TimelinePoint } from '../../api/client';
+import type { StationItem } from '../../api/client';
 import { t } from '../../i18n';
-import { numberFormat } from '../../i18n/intl';
-import { COMPLETE_SHARE, coverageOf, coverageRuns } from '../history/series';
-import { localClock } from '../history/time';
 
 // Límites visibles (B5): qué muestra la aplicación y qué no. Cálculos sin React para la ficha
-// «Qué muestra y qué no», las notas junto a los datos y el sello del mapa. Las frases son de cada
+// «Qué muestra y qué no» y las notas junto a los datos. Las frases son de cada
 // idioma (i18n): aquí se decide qué decir y allí cómo.
 
 export type { Origin } from '../../i18n/types';
@@ -70,27 +67,6 @@ export function periodText(days: readonly string[]): string | null {
 /** «6, 13, 20 y 27 de mayo» */
 export function listDays(days: readonly string[]): string {
   return t().limits.listDays(days);
-}
-
-/**
- * Bajo la pista de «Reproducir»: a qué horas del día informó menos del 95 % de las estaciones
- * (la misma regla que la franja rayada). Sin puntos, null.
- */
-export function gapText(points: readonly TimelinePoint[]): string | null {
-  if (points.length === 0) return null;
-  const share = numberFormat({ style: 'percent' }).format(COMPLETE_SHARE);
-  const allNone = points.every((p) => coverageOf(p) === 'none');
-  const ranges = allNone
-    ? []
-    : coverageRuns(points)
-        .filter((r) => r.coverage !== 'complete')
-        .flatMap((r) => {
-          const from = points[r.from]?.at;
-          const to = points[r.to]?.at;
-          if (from === undefined || to === undefined) return [];
-          return [{ from: localClock(from), to: r.from === r.to ? null : localClock(to) }];
-        });
-  return t().limits.gap({ allNone, share, ranges });
 }
 
 /** Lo que la aplicación no dice, en el orden en que alguien suele suponerlo. */

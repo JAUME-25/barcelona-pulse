@@ -2,9 +2,11 @@ using System.IO.Compression;
 using BarcelonaPulse.Api.Features.History;
 using BarcelonaPulse.Api.Features.Ingestion;
 using BarcelonaPulse.Api.Features.Ingestion.BicingArchive;
+using BarcelonaPulse.Api.Features.Ingestion.BicingLive;
 using BarcelonaPulse.Api.Features.Scenarios;
 using BarcelonaPulse.Api.Features.Sources;
 using BarcelonaPulse.Api.Features.Stations;
+using BarcelonaPulse.Api.Features.Trips;
 using BarcelonaPulse.Api.Infrastructure;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.ResponseCompression;
@@ -22,8 +24,10 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<StationIngestor>();
 builder.Services.AddScoped<ObservationPurger>();
 builder.Services.AddScoped<StudyAreaLoader>();
-// El patrón de cada estación ya calculado, hasta la siguiente ingesta o purga de su fuente.
-builder.Services.AddMemoryCache(o => o.SizeLimit = 200);
+// Días enteros, ritmos y patrones ya calculados, hasta la siguiente ingesta o purga de su fuente
+// (la versión de los datos va en la clave). El tamaño, en bytes: un día ocupa unos 160 KB.
+builder.Services.AddMemoryCache(o => o.SizeLimit = 64 * 1024 * 1024);
+builder.Services.AddScoped<CompressedJsonCache>();
 // Las ingestas que se quedaron «en marcha» por un proceso que murió, cerradas como fallidas.
 builder.Services.AddHostedService<IngestionJanitor>();
 builder.Services.AddHttpClient<BicingArchiveDownloader>(http =>
@@ -31,6 +35,20 @@ builder.Services.AddHttpClient<BicingArchiveDownloader>(http =>
     http.Timeout = TimeSpan.FromMinutes(5);
     http.DefaultRequestHeaders.UserAgent.ParseAdd("BarcelonaPulse/0.1 (+https://github.com/JAUME-25/barcelona-pulse)");
 });
+// El feed de tiempo real, apagado mientras no se pida (BicingLive:Enabled). Sin redirecciones: la de
+// un token no válido lleva a una página HTML.
+builder.Services.Configure<BicingLiveOptions>(builder.Configuration.GetSection(BicingLiveOptions.Section));
+builder.Services.AddHttpClient<BicingLiveClient>(http =>
+{
+    http.Timeout = TimeSpan.FromSeconds(30);
+    http.DefaultRequestHeaders.UserAgent.ParseAdd("BarcelonaPulse/0.1 (+https://github.com/JAUME-25/barcelona-pulse)");
+}).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+{
+    AllowAutoRedirect = false,
+    // El servicio guarda el cliente mientras vive la API: así vuelve a resolver el nombre del portal.
+    PooledConnectionLifetime = TimeSpan.FromMinutes(15),
+});
+builder.Services.AddHostedService<BicingLivePoller>();
 builder.Services.AddProblemDetails();
 // Las respuestas de estaciones pesan ~280 KB sin comprimir con datos reales. La API no usa
 // cookies ni datos secretos, así que comprimir también en HTTPS no expone nada (BREACH).
@@ -78,14 +96,18 @@ app.UseRateLimiter();
 // «Contrato de la API» de la web (/contrato.html) lo lee de aquí, no de una copia.
 app.MapOpenApi("/api/openapi/{documentName}.json");
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
-app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = c => c.Tags.Contains("ready") });
+// Esta consulta la base de datos y nginx la deja pasar: con el mismo límite por IP que la API.
+app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = c => c.Tags.Contains("ready") })
+    .RequireRateLimiting(ServiceRegistration.ApiRateLimitPolicy);
 
 var api = app.MapGroup("/api").RequireRateLimiting(ServiceRegistration.ApiRateLimitPolicy);
 api.MapSourcesEndpoints();
 api.MapIngestionsEndpoints();
 api.MapStationsEndpoints();
 api.MapTimelineEndpoints();
-api.MapFramesEndpoints();
+api.MapDaysEndpoints();
+api.MapRhythmEndpoints();
+api.MapNearbyEndpoints();
 api.MapScenariosEndpoints();
 
 await app.RunAsync();

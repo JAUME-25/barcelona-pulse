@@ -1,29 +1,36 @@
 # Barcelona Pulse
 
-Mapa de las estaciones de Bicing de Barcelona con la disponibilidad de cada una y la procedencia
-de cada dato, reproducción del histórico y escenarios de cobertura con estaciones hipotéticas.
+¿Habrá bici, y sitio donde dejarla? Pones tu trayecto de siempre en Bicing y la web te dice en cuántos
+días salió bien, qué estación de al lado va mejor y a qué hora salir. Detrás está la ciudad entera en una
+maqueta: cada estación es una columna tan alta como bicis tiene, a la luz del sol de esa hora. Con datos
+reales del archivo público del Ajuntament, los huecos a la vista y la procedencia de cada cifra.
 
-**Estado (6 de octubre de 2026):** B0 a B4 terminados: la aplicación muestra y reproduce días
-reales de Bicing (el histórico público del Ajuntament) y una demo sintética, sin mezclarlos, y
-compara la cobertura de la red real con escenarios hipotéticos. B5 (demo publicada y caso
-técnico) en curso: en marcha en https://pulse.jaumeperez.com con las cuatro semanas del 4 al 31
-de mayo de 2026, rendimiento medido y límites visibles; el caso técnico está en
-[docs/caso-tecnico.md](docs/caso-tecnico.md). Detalle en [docs/roadmap.md](docs/roadmap.md).
+![La portada: un trayecto, los días que salió bien y qué estaciones usar](docs/img/portada.jpg)
+
+![Barcelona a las 08:30 del 20 de agosto de 2026](apps/web/public/og.jpg)
+
+**Estado (22 de diciembre de 2026):** en marcha en https://pulse.jaumeperez.com con las cuatro semanas
+del 4 al 31 de mayo de 2026. La renovación de diciembre (diseño, API y web) está en el repositorio y
+pendiente de desplegar: [qué cambia](docs/renovacion-2026-12.md). Detalle en
+[docs/roadmap.md](docs/roadmap.md).
 
 ## Qué hay
 
-- **API** ASP.NET Core sobre .NET 10 con PostgreSQL 18 y PostGIS 3.6: fuentes de datos,
-  estaciones y su estado en un instante, la línea temporal y los fotogramas para reproducir un
-  periodo y la cobertura de escenarios hipotéticos, con OpenAPI.
-- **Ingesta** por línea de comandos, idempotente y con registro de cada ejecución.
-- **Web** React + MapLibre: mapa, leyenda que también filtra, lista accesible y detalle; modo
-  «Reproducir» para recorrer un día del histórico paso a paso, con los huecos a la vista, y modo
-  «Experimentar» para añadir, mover o quitar estaciones y ver cuánta superficie gana o pierde la
-  cobertura. «Qué muestra y qué no» explica los límites: de cuándo son los datos, los huecos de
-  cada día y hora, qué estaciones no informan y por qué, qué no dice la cobertura y de dónde sale
-  cada cosa.
-- **Diseño «Fanals»**: Barcelona de noche, con estados que se distinguen por forma, color y
-  número. Ver [docs/design.md](docs/design.md).
+- **Mi trayecto, la portada.** «Voy de A a B los laborables a las 8:00»: en cuántos de los días importados
+  había bici al salir y hueco al llegar, con las de siempre y con las de al lado, y cómo cambia saliendo
+  antes o después. Es lo que pasó, no una previsión. Tu trayecto se guarda en tu navegador.
+- **Explorar la ciudad: cuatro lentes sobre el mismo mapa.** Estado: qué había en cada estación a cada hora. Cambios:
+  dónde se acumulan y dónde se vacían las bicis entre dos horas. Ritmos: cómo es un laborable o un fin
+  de semana típico. Cobertura: qué parte de la ciudad tiene una estación cerca, y qué pasa si añades,
+  mueves o quitas alguna.
+- **El día en un minuto:** un relato de cada día calculado con sus datos, no escrito a mano.
+- **«Qué muestra y qué no»:** de cuándo son los datos, los huecos hora a hora, qué estaciones no
+  informan y por qué, y de dónde sale cada cosa.
+- **Web** React + MapLibre con una capa propia de WebGL2, en castellano, catalán e inglés. Ver
+  [docs/design.md](docs/design.md).
+- **API** ASP.NET Core sobre .NET 10 con PostgreSQL 18 y PostGIS 3.6, con OpenAPI.
+- **Ingesta** idempotente y con registro de cada ejecución: el histórico público por línea de comandos
+  y, apagado hasta que se pida, el feed de tiempo real cada 5 minutos.
 
 ## Requisitos
 
@@ -65,13 +72,15 @@ Para un periodo, hasta 31 días (una semana son ~930 000 observaciones, unos 200
 docker compose run --rm api ingest bicing-archive --from 2026-08-17 --to 2026-08-23
 ```
 
-Con datos reales, la web los muestra por defecto. La URL admite `?fuente=demo` o
-`?fuente=bicing-bcn`, `&estacion=<id de origen>` y `#mapa=zoom/lat/lon/rumbo/inclinación`. Para
-reproducir un día: `&modo=reproducir&dia=2026-08-20&hora=08:30` (hora de Barcelona). Para un
-escenario: `&modo=experimentar&radio=300&area=barcelona&nuevas=2.166,41.3635&quitadas=48`
-(`movidas=409:2.152,41.356` para mover una estación real). La interfaz está en castellano,
-catalán e inglés: `&idioma=es`, `ca` o `en`; sin él, la del navegador y, si no es ninguna de
-las tres, inglés.
+Con datos reales, la web los muestra por defecto. La portada admite
+`?de=539&a=211&sale=08:00&dias=finde&bici=electrica&viaje=20` (identificadores de origen; `viaje`, en
+minutos). «Explorar la ciudad» se abre con `?modo=estado`, y la URL admite `&fuente=demo` o
+`&fuente=bicing-bcn`, `&dia=2026-08-20&hora=08:30` (hora de Barcelona), `&estacion=<id de origen>`,
+`&modo=balance&desde=07:00&hora=10:00` (Cambios), `&modo=ritmos`, `&vista=limites` y
+`#mapa=zoom/lat/lon/rumbo/inclinación`. Para un escenario:
+`&modo=experimentar&radio=300&area=barcelona&nuevas=2.166,41.3635&retiradas=48`
+(`trasladadas=409:2.152,41.356` para mover una estación real). El idioma: `&idioma=es`, `ca` o `en`;
+sin él, el del navegador y, si no es ninguno de los tres, inglés.
 
 ## Pruebas
 
@@ -89,9 +98,9 @@ las tres, inglés.
   Compose, como aquí, e importa el demo y las áreas de estudio.
 - La prueba de humo bloquea el mapa base para no depender de un servicio público: comprueba la
   lógica y que la aplicación sigue siendo usable sin mapa. El mapa conectado se revisa con las
-  capturas, que también usan la pantalla (desde `apps/web`:
-  `npx playwright test --config e2e/tools.config.ts --grep captura`, o `reproducir`, o
-  `experimentar`). Necesitan los datos reales importados.
+  capturas de la portada y las cuatro lentes en escritorio y móvil (desde `apps/web`:
+  `npx playwright test --config e2e/tools.config.ts --grep captura`). Necesitan los datos reales
+  importados.
 
 ## Operación
 
@@ -110,10 +119,13 @@ las tres, inglés.
   dice qué borraría; con `--yes` lo borra. Volver a importarlos los recupera (ADR 0012).
 - **Feed de tiempo real:** `docker compose run --rm api ingest bicing-live --status-file a.json --info-file b.json`
   importa una instantánea (los dos JSON de Open Data BCN, descargados con el token personal;
-  `docs/data-sources.md`). Misma fuente que el histórico: lo repetido no se duplica.
-- **Resumen de la línea temporal:** lo mantienen la ingesta y la purga (ADR 0015); si cambia la
+  `docs/data-sources.md`). Misma fuente que el histórico: lo repetido no se duplica. Con
+  `BICING_LIVE_ENABLED=true` y el token en `.env`, la API lo pide sola cada 5 minutos (ADR 0018); sin
+  probar todavía contra el portal real.
+- **Resúmenes del histórico** (la red por paso y cada estación por hora): los mantienen la ingesta y
+  la purga (ADR 0015 y 0017); si cambia la
   regla o se tocan las observaciones por otra vía, `docker compose run --rm api summarize bicing-bcn`
-  lo recalcula entero (sin fuente, todas).
+  los recalcula enteros (sin fuente, todas).
 - **Reiniciar la base local:** `docker compose down` y `docker volume rm barcelona-pulse_db-data`.
 
 ## Problemas frecuentes
@@ -134,7 +146,7 @@ las tres, inglés.
 apps/api/                 API, ingesta y migraciones (un proyecto, agrupado por funcionalidad)
 apps/web/                 SPA React + Vite + MapLibre
 tests/BarcelonaPulse.Api.Tests/   pruebas de backend (unitarias e integración con PostGIS)
-scripts/                  generador del fixture de demostración
+scripts/                  generadores del fixture de demostración, de los del histórico y del relieve
 docs/                     arquitectura, fuentes, modelo de datos, hoja de ruta, ADR y muestras
 docker-compose.yml        PostGIS, migraciones, API y contenedor del SDK
 .github/workflows/ci.yml  CI: API con PostGIS, web y humo en navegador
@@ -170,13 +182,16 @@ La licencia MIT no cubre los datos ni los recursos de terceros, que mantienen su
   recortadas; cada `PROVENANCE.md` dice qué se modificó.
 - **Mapa base:** [OpenFreeMap](https://openfreemap.org/) © OpenMapTiles, datos ©
   colaboradores de OpenStreetMap (ODbL).
-- **Tipografía:** Barlow Semi Condensed, SIL Open Font License 1.1.
+- **Relieve:** [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) de
+  Mapzen, de varias fuentes públicas; `scripts/build-relief.mjs` recorta Barcelona.
+- **Tipografía:** Archivo, SIL Open Font License 1.1.
 - **Dependencias** (MapLibre GL JS, React, .NET, Npgsql…): cada una con su licencia.
 - **Demo:** datos inventados por `scripts/generate-demo-fixture.mjs`, bajo la misma licencia
   MIT. No representan disponibilidad real y la interfaz lo indica siempre.
 
 ## Documentación
 
+- [La renovación de diciembre de 2026](docs/renovacion-2026-12.md): qué cambió y por qué
 - [Caso técnico](docs/caso-tecnico.md): problema, decisiones, dificultades, mediciones y límites
 - [Arquitectura y versiones](docs/architecture.md)
 - [Fuentes de datos](docs/data-sources.md)

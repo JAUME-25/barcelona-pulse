@@ -17,6 +17,7 @@ public sealed class PulseDbContext(DbContextOptions<PulseDbContext> options) : D
     public DbSet<IngestionRejection> IngestionRejections => Set<IngestionRejection>();
     public DbSet<StudyArea> StudyAreas => Set<StudyArea>();
     public DbSet<TimelineSummary> TimelineSummaries => Set<TimelineSummary>();
+    public DbSet<StationHour> StationHours => Set<StationHour>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

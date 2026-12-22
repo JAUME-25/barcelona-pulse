@@ -13,6 +13,7 @@ describe('el contrato leído del OpenAPI', () => {
       'Sources',
       'Stations',
       'History',
+      'Trips',
       'Scenarios',
     ]);
     expect(contract.groups[1]?.endpoints.map((e) => `${e.method} ${e.path}`)).toEqual([
@@ -42,7 +43,7 @@ describe('el contrato leído del OpenAPI', () => {
   });
 
   it('la cobertura lleva cuerpo y cada esquema sus propiedades con tipo y descripción', () => {
-    const coverage = contract.groups[3]?.endpoints.find((e) => e.method === 'POST');
+    const coverage = contract.groups[4]?.endpoints.find((e) => e.method === 'POST');
     expect(coverage?.requestBody).toEqual({ text: 'CoverageRequest', ref: 'CoverageRequest' });
 
     const station = contract.schemas.find((s) => s.name === 'StationItem');

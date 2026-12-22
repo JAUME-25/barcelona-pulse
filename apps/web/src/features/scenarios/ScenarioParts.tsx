@@ -1,8 +1,7 @@
 import { useId } from 'react';
 import type { CoverageResponse, StudyAreaItem } from '../../api/client';
-import { THEME } from '../../app/theme';
 import { t } from '../../i18n';
-import { octagonPoints, svgPath } from '../stations/octagon';
+import { octagonSvgPath } from '../stations/octagon';
 import type { Figures } from './figures';
 import { RADIUS_MAX, RADIUS_MIN, RADIUS_STEP } from './scenario';
 import { noEffectMessage, TOOLS, type ChangeItem, type Tool } from './scenarioView';
@@ -11,45 +10,36 @@ import './scenarios.css';
 
 type CoverageModel = CoverageResponse['model'];
 
-const [, , LIT, BRIGHT] = THEME.coverage;
-const OCTAGON = svgPath(octagonPoints(2, 2, 16));
+const OCTAGON = octagonSvgPath(2, 2, 16);
 
-/** Estación hipotética, como en el mapa: rombo cian con una cruz. */
-export function DiamondGlyph({ size = 18 }: { size?: number }) {
+/** Estación hipotética, como en el mapa: una columna cian alta y con tapa. */
+export function HypotheticalGlyph({ size = 20 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 20 20" aria-hidden="true" focusable="false">
-      <path
-        d="M10 2 L18 10 L10 18 L2 10 Z"
-        fill={THEME.night}
-        stroke={BRIGHT}
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-      <path d="M7 10 H13 M10 7 V13" stroke={BRIGHT} strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M6 6v10.4L8.6 18h2.8l2.6-1.6V6z" fill="var(--cover)" />
+      <path d="M6.6 1h6.8L18 3.6v2L13.4 8H6.6L2 5.6v-2z" fill="var(--cover-bright)" />
     </svg>
   );
 }
 
-/** Hueco de una estación real quitada (con aspa) o movida (sin ella). */
-export function GhostGlyph({ cross = true, size = 18 }: { cross?: boolean; size?: number }) {
+/** Hueco de una estación real quitada (tachado) o movida (en discontinuo). */
+export function GhostGlyph({ cross = true, size = 20 }: { cross?: boolean; size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 20 20" aria-hidden="true" focusable="false">
       <path
         d={OCTAGON}
-        fill={THEME.night}
-        stroke={BRIGHT}
-        strokeWidth="1.5"
-        strokeDasharray="3 2"
+        fill={cross ? 'var(--cover)' : 'none'}
+        stroke="var(--cover)"
+        strokeWidth="1.8"
+        strokeDasharray={cross ? undefined : '3 2'}
       />
-      {cross && (
-        <path d="M7 7 L13 13 M13 7 L7 13" stroke={BRIGHT} strokeWidth="1.8" strokeLinecap="round" />
-      )}
+      {cross && <path d="M5.6 14.4 14.4 5.6" stroke="var(--paper)" strokeWidth="2" />}
     </svg>
   );
 }
 
 /** Alcance de una estación nueva o movida: su círculo en discontinuo, como en el mapa. */
-export function ReachGlyph({ size = 18 }: { size?: number }) {
+export function ReachGlyph({ size = 20 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 20 20" aria-hidden="true" focusable="false">
       <circle
@@ -57,20 +47,21 @@ export function ReachGlyph({ size = 18 }: { size?: number }) {
         cy="10"
         r="8"
         fill="none"
-        stroke={BRIGHT}
-        strokeWidth="1.5"
+        stroke="var(--cover)"
+        strokeWidth="1.8"
         strokeDasharray="3 2"
       />
-      <circle cx="10" cy="10" r="1.8" fill={BRIGHT} />
+      <circle cx="10" cy="10" r="1.8" fill="var(--cover)" />
     </svg>
   );
 }
 
-/** Estación real en el modo escenario: sin estado, solo dónde está. */
-export function NetworkGlyph({ size = 18 }: { size?: number }) {
+/** Estación real en el escenario: sin estado, solo dónde está. */
+export function NetworkGlyph({ size = 20 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 20 20" aria-hidden="true" focusable="false">
-      <path d={OCTAGON} fill={THEME.networkMarker.color} stroke={THEME.night} strokeWidth="1.2" />
+      <path d="M6 7v7.4L8.6 16h2.8l2.6-1.6V7z" fill="var(--ink-2)" />
+      <path d="M8.6 5h2.8L14 6.6v1.2L11.4 9.4H8.6L6 7.8V6.6z" fill="var(--ink-3)" />
     </svg>
   );
 }
@@ -88,13 +79,13 @@ function ToolIcon({ tool }: { tool: Exclude<Tool, null> }) {
       return (
         <svg {...common}>
           <path
-            d="M12 3 L21 12 L12 21 L3 12 Z"
+            d="M4 9.5V19l3.4 2h4.2l3.4-2V9.5M7.4 7.5h4.2L15 9.5l-3.4 2H7.4L4 9.5z"
             fill="none"
             stroke="currentColor"
             strokeWidth="2"
             strokeLinejoin="round"
           />
-          <path d="M8.5 12 H15.5 M12 8.5 V15.5" stroke="currentColor" strokeWidth="2" />
+          <path d="M19 2v7M15.5 5.5h7" stroke="currentColor" strokeWidth="2" />
         </svg>
       );
     case 'move':
@@ -113,7 +104,7 @@ function ToolIcon({ tool }: { tool: Exclude<Tool, null> }) {
       return (
         <svg {...common}>
           <path
-            d={svgPath(octagonPoints(3, 3, 18))}
+            d={octagonSvgPath(3, 3, 18)}
             fill="none"
             stroke="currentColor"
             strokeWidth="2"
@@ -286,8 +277,8 @@ export function NoEffectNote({ state }: { state: ScenarioState }) {
 }
 
 function ChangeGlyph({ what }: { what: ChangeItem['what'] }) {
-  if (what === 'added') return <DiamondGlyph size={16} />;
-  return <GhostGlyph cross={what === 'removed'} size={16} />;
+  if (what === 'added') return <HypotheticalGlyph size={18} />;
+  return <GhostGlyph cross={what === 'removed'} size={18} />;
 }
 
 export function ChangesList({ items, empty }: { items: readonly ChangeItem[]; empty: string }) {
@@ -339,11 +330,11 @@ export function CoverageLegend() {
       <p className="coverage-legend__title">{m.title}</p>
       <ul>
         <li>
-          <span className="swatch" style={{ background: LIT, opacity: 0.5 }} aria-hidden="true" />
+          <span className="swatch swatch--base" aria-hidden="true" />
           {m.covered}
         </li>
         <li>
-          <span className="swatch" style={{ background: BRIGHT }} aria-hidden="true" />
+          <span className="swatch swatch--gain" aria-hidden="true" />
           {m.gained}
         </li>
         <li>
@@ -351,27 +342,23 @@ export function CoverageLegend() {
           {m.lost}
         </li>
         <li>
-          <span
-            className="swatch swatch--line"
-            style={{ borderColor: THEME.tokens['--ink-2'] }}
-            aria-hidden="true"
-          />
+          <span className="swatch swatch--line" aria-hidden="true" />
           {m.boundary}
         </li>
         <li>
-          <NetworkGlyph size={16} />
+          <NetworkGlyph size={18} />
           {m.real}
         </li>
         <li>
-          <DiamondGlyph size={16} />
+          <HypotheticalGlyph size={18} />
           {m.added}
         </li>
         <li>
-          <ReachGlyph size={16} />
+          <ReachGlyph size={18} />
           {m.reach}
         </li>
         <li>
-          <GhostGlyph size={16} />
+          <GhostGlyph size={18} />
           {m.removed}
         </li>
       </ul>

@@ -1,5 +1,9 @@
 # Caso técnico: Barcelona Pulse
 
+> Este texto describe la versión publicada en octubre de 2026 (diseño «Fanals», con los modos Explorar,
+> Reproducir, Experimentar y Balance). La renovación del 22 de diciembre cambia el diseño, la forma de
+> servir el tiempo y varias cifras: [renovacion-2026-12.md](renovacion-2026-12.md).
+
 Mapa de las estaciones de Bicing de Barcelona que enseña, de cada dato, de dónde sale y de
 cuándo es. Permite recorrer días reales del histórico paso a paso y comparar la cobertura de la
 red con escenarios hipotéticos.
@@ -176,7 +180,8 @@ medición: [arquitectura](architecture.md#mediciones).
   portal y una medida de frescura que aún no existen.
 - La cobertura es geometría en línea recta sobre la superficie: no es tiempo a pie, ni
   población, ni demanda. Collserola, Montjuïc y el puerto cuentan como cualquier otra zona.
-- No predice ni recomienda nada.
+- No predice. Desde diciembre de 2026 la portada propone estaciones y horas para un trayecto contando lo
+  que pasó en los días importados, no lo que va a pasar (ADR 0020).
 - El móvil se ha medido emulado, no en un teléfono. En Experimentar, con el dedo solo se ha
   probado añadir estaciones, y con Playwright; falta arrastrarlas en un teléfono de verdad.
 - En Experimentar, añadir y mover estaciones necesita ratón o pantalla táctil; con el teclado solo

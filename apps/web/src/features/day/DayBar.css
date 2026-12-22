@@ -1,0 +1,99 @@
+.day-bar {
+  position: relative;
+  display: flex;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.day-bar__controls {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  padding: 0 18px 0 var(--gutter);
+}
+
+.day-bar__play {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 0;
+  background: var(--ink);
+  clip-path: polygon(28% 0, 72% 0, 100% 28%, 100% 72%, 72% 100%, 28% 100%, 0 72%, 0 28%);
+  color: var(--paper);
+}
+
+.day-bar__play:hover {
+  background: var(--ink-2);
+}
+
+.day-bar__play:focus-visible {
+  background: var(--focus);
+  outline: none;
+}
+
+.day-bar__when {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.day-bar__speed {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.day-bar__speed:hover {
+  background: var(--paper-2);
+  color: var(--ink);
+}
+
+/* En el teléfono, los mandos en una fila y la franja debajo, a todo el ancho. */
+@media (max-width: 767px) {
+  .day-bar {
+    flex-direction: column;
+  }
+
+  .day-bar__controls {
+    height: 44px;
+    padding: 0 12px;
+  }
+
+  .day-bar__play {
+    width: 42px;
+    height: 42px;
+  }
+
+  .day-bar__play svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .day-bar__when {
+    flex: 1;
+    flex-direction: row;
+    justify-content: space-between;
+  }
+
+  .day-bar__speed {
+    flex: none;
+    height: 40px;
+    white-space: nowrap;
+    font-size: 0.875rem;
+  }
+
+  .horizon {
+    flex: none;
+    margin-top: 6px;
+  }
+}

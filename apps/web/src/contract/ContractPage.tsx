@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { LanguageSwitch } from '../app/LanguageSwitch';
-import '../app/brand.css';
-import { BrandMark } from '../features/stations/OctagonGlyph';
+import { BrandMark } from '../app/BrandMark';
 import { t } from '../i18n';
 import {
   readContract,
@@ -208,14 +207,11 @@ export function ContractPage() {
   return (
     <div className="contract">
       <header className="contract-head">
-        <div className="brand">
+        <p className="contract-head__brand">
           <BrandMark />
-          <p className="brand__name">
-            <a href="/">Barcelona Pulse</a>
-          </p>
-          <LanguageSwitch />
-          <p className="brand__tagline">{m.title}</p>
-        </div>
+          <a href="/">Barcelona Pulse</a>
+        </p>
+        <LanguageSwitch />
       </header>
 
       <main className="contract-main">
@@ -266,7 +262,7 @@ export function ContractPage() {
                           <span className="contract-method contract-method--small">{e.method}</span>{' '}
                           <code>{e.path}</code>
                         </a>
-                        <span className="contract-muted"> · {e.summary}</span>
+                        <span className="contract-muted"> {e.summary}</span>
                       </li>
                     ))}
                   </ul>

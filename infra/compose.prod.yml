@@ -25,6 +25,9 @@ x-api: &api
     # nginx llega a la API desde esta red: solo de ella se cree X-Forwarded-For (la IP del
     # cliente, para el límite de peticiones por IP).
     ForwardedHeaders__KnownNetworks: 172.30.30.0/24
+    # Tiempo real, apagado mientras el .env no lo pida (docs/despliegue.md).
+    BicingLive__Enabled: ${BICING_LIVE_ENABLED:-false}
+    BicingLive__Token: ${OPENDATA_BCN_TOKEN:-}
   logging: *logging
 
 services:

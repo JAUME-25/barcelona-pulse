@@ -1,4 +1,4 @@
-import type { StationItem, StationsResponse } from '../../api/client';
+import type { StationItem } from '../../api/client';
 import { numberFormat } from '../../i18n/intl';
 import { availabilityOf } from '../stations/availability';
 import { districtKey, NO_DISTRICT } from '../stations/districts';
@@ -81,7 +81,11 @@ function kindOf(delta: number | null): BalanceKind {
   return delta > 0 ? 'gain' : delta < 0 ? 'loss' : 'same';
 }
 
-export function computeBalance(before: StationsResponse, after: StationsResponse): Balance {
+interface Network {
+  stations: readonly StationItem[];
+}
+
+export function computeBalance(before: Network, after: Network): Balance {
   const earlier = new Map(before.stations.map((s) => [s.id, s]));
   const rows: BalanceRow[] = after.stations.map((station) => {
     const first = earlier.get(station.id);

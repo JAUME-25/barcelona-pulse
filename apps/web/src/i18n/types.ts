@@ -18,16 +18,6 @@ export interface Origin {
   terms: string;
 }
 
-/** A qué horas de un día informó menos del 95 % de las estaciones. */
-export interface GapInput {
-  /** Ningún paso del día con dato. */
-  allNone: boolean;
-  /** «95 %» con el formato del idioma. */
-  share: string;
-  /** Tramos con la hora de inicio y la de fin (null si es un solo paso). */
-  ranges: { from: string; to: string | null }[];
-}
-
 /** Sumas de las importaciones de una fuente; las cifras grandes ya con el formato del idioma. */
 export interface IngestionTotalsInput {
   periods: number;
@@ -54,3 +44,19 @@ export interface NoEffectInput {
   /** Todas las quitadas estaban fuera del área de estudio. */
   removedOutside: boolean;
 }
+
+/** Lo que cuenta cada escena de «El día en un minuto»; las cifras grandes ya con su formato. */
+export type SceneInput =
+  | { kind: 'night'; bikes: string; empty: number }
+  | { kind: 'uphill'; empty: number; above: string; altitude: number }
+  | { kind: 'downhill'; full: number; below: string; altitude: number }
+  | {
+      kind: 'swing';
+      name: string;
+      first: number;
+      firstAt: string;
+      last: number;
+      lastAt: string;
+    }
+  | { kind: 'street'; missing: string; bikes: string; reference: string }
+  | { kind: 'balance'; high: number; low: number; altitude: number };

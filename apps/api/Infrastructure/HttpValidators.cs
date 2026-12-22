@@ -4,7 +4,7 @@ namespace BarcelonaPulse.Api.Infrastructure;
 /// Validadores HTTP para respuestas que solo dependen de los datos y de la petición (ADR 0014):
 /// un ETag débil con la versión de los datos y <c>Cache-Control: private, no-cache</c>, que hace
 /// que el navegador vuelva a preguntar cada vez pero se lleve un 304 sin cuerpo mientras la
-/// versión no cambie (una respuesta de estado pesa 29 KB comprimida; una hora de fotogramas, 110).
+/// versión no cambie (una respuesta de estado pesa 29 KB comprimida; un día entero, unos 160).
 /// </summary>
 public static class HttpValidators
 {

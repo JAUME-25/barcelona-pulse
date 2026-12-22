@@ -1,0 +1,205 @@
+.horizon {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  user-select: none;
+}
+
+.horizon__track {
+  position: relative;
+  background: var(--paper-2);
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+
+.horizon__sky {
+  position: absolute;
+  inset: 0 0 auto;
+}
+
+/* De arriba abajo, el color alto del cielo se deshace en el del horizonte. */
+.horizon__sky > div {
+  position: absolute;
+  inset: 0;
+  mask-image: linear-gradient(#000, rgb(0 0 0 / 0%) 92%);
+}
+
+.horizon__shape {
+  position: absolute;
+  inset: 0;
+  color: var(--ink-3);
+}
+
+.horizon__arc {
+  fill: none;
+  stroke: #fff;
+  stroke-opacity: 0.6;
+  stroke-width: 1.2;
+  stroke-dasharray: 1 5;
+  stroke-linecap: round;
+}
+
+.horizon__empty {
+  fill: url('#horizon-empty');
+  stroke: #fff;
+  stroke-width: 1.4;
+  stroke-opacity: 0.85;
+}
+
+.horizon__full {
+  fill: var(--full);
+}
+
+.horizon__gap--none {
+  opacity: 0.5;
+}
+
+.horizon__peak {
+  position: absolute;
+  padding: 0 6px;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 650;
+  line-height: 1.1;
+  white-space: nowrap;
+  text-shadow:
+    0 0 3px rgb(11 26 58 / 75%),
+    0 1px 2px rgb(11 26 58 / 60%);
+  pointer-events: none;
+  transform: translateY(calc(-100% - 3px));
+}
+
+.horizon__peak--full {
+  color: var(--ink);
+  text-shadow: none;
+  translate: 0 calc(100% + 5px);
+}
+
+.horizon__sun {
+  position: absolute;
+  top: -11px;
+  left: -11px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff6d6;
+  box-shadow:
+    0 0 0 3px rgb(255 214 92 / 65%),
+    0 0 22px 8px rgb(255 206 92 / 60%);
+  pointer-events: none;
+  transition:
+    background-color 400ms,
+    box-shadow 400ms;
+}
+
+/* Bajo el horizonte solo queda su sitio. */
+.horizon__sun[data-under='true'] {
+  background: rgb(255 255 255 / 0%);
+  box-shadow: 0 0 0 1.5px var(--ink-3);
+  scale: 0.6;
+}
+
+.horizon__head {
+  position: absolute;
+  top: 0;
+  bottom: -26px;
+  left: -1px;
+  width: 2px;
+  background: var(--ink);
+  pointer-events: none;
+}
+
+.horizon__grip {
+  position: absolute;
+  bottom: 0;
+  left: 1px;
+  padding: 3px 9px 4px;
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+  translate: calc(-50% + var(--shift, 0px)) 0;
+}
+
+.horizon__head--start {
+  background: var(--ink-2);
+}
+
+.horizon__head--start .horizon__grip {
+  background: var(--ink-2);
+}
+
+.horizon__between {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgb(255 255 255 / 26%);
+  box-shadow:
+    inset 0 3px 0 var(--ink),
+    inset 0 -3px 0 var(--ink);
+  pointer-events: none;
+}
+
+.horizon__hours {
+  position: relative;
+  height: 26px;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.horizon__hours span {
+  position: absolute;
+  top: 5px;
+  translate: -50% 0;
+}
+
+.horizon__hours span:first-child {
+  translate: 6px 0;
+}
+
+.horizon__hours span:last-child {
+  translate: calc(-100% - 6px) 0;
+}
+
+.horizon__tip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  display: flex;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 5px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  translate: -50% 0;
+}
+
+.horizon__overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--paper-2) 82%, transparent);
+  color: var(--ink-2);
+  font-weight: 600;
+  cursor: default;
+}
+
+/* Dos tiradores juntos: cada hora se aparta hacia su lado. */
+.horizon__track[data-tight] .horizon__head--start .horizon__grip {
+  translate: -100% 0;
+}
+
+.horizon__track[data-tight] .horizon__head:not(.horizon__head--start) .horizon__grip {
+  translate: 0 0;
+}

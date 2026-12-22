@@ -1,8 +1,5 @@
 import { createContext, useContext, useId, useMemo, useState, type ReactNode } from 'react';
-import type { TimelinePoint } from '../../api/client';
 import { t } from '../../i18n';
-import { gapText } from './limits';
-import './limits.css';
 
 interface TermGroupState {
   open: string | null;
@@ -68,7 +65,7 @@ export function Term({ children, note }: { children: ReactNode; note: string }) 
   );
 }
 
-/** En «Experimentar», junto al resultado: qué mide el porcentaje y qué no (supuestos del modelo). */
+/** En «Cobertura», junto al resultado: qué mide el porcentaje y qué no (supuestos del modelo). */
 export function ScopeNotes() {
   const m = t().scope;
   return (
@@ -80,11 +77,4 @@ export function ScopeNotes() {
       </p>
     </TermGroup>
   );
-}
-
-/** Bajo la pista de «Reproducir»: a qué horas faltan datos ese día, si faltan. */
-export function GapCaption({ points }: { points: readonly TimelinePoint[] }) {
-  const text = useMemo(() => gapText(points), [points]);
-  if (text === null) return null;
-  return <p className="gap-caption">{text}</p>;
 }

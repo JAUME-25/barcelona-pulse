@@ -1,0 +1,87 @@
+.story {
+  position: absolute;
+  top: calc(var(--masthead) + 14px);
+  left: var(--gutter);
+  z-index: 3;
+  width: min(460px, calc(100vw - 2 * var(--gutter)));
+  pointer-events: none;
+}
+
+.story__card {
+  margin-top: 14px;
+  padding: 18px 20px 12px;
+  pointer-events: auto;
+}
+
+.story__text {
+  animation: story-in 420ms ease-out;
+}
+
+.story h2 {
+  font-size: 1.5rem;
+  font-weight: 780;
+  font-stretch: 112%;
+}
+
+.story p {
+  margin-top: 8px;
+  font-size: 1.0625rem;
+  line-height: 1.42;
+}
+
+.story__controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 12px;
+  margin-left: -10px;
+}
+
+.story__controls .icon-button:disabled {
+  color: var(--line);
+}
+
+.story__progress {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  padding: 0 8px;
+}
+
+.story__progress span {
+  flex: 1;
+  height: 4px;
+  background: var(--paper-3);
+}
+
+.story__progress [data-state='done'],
+.story__progress [data-state='now'] {
+  background: var(--ink);
+}
+
+@keyframes story-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+@media (max-width: 767px) {
+  .story {
+    top: 58px;
+    left: 12px;
+    width: calc(100vw - 24px);
+  }
+
+  .story__card {
+    padding: 14px 16px 8px;
+  }
+
+  .story h2 {
+    font-size: 1.25rem;
+  }
+
+  .story p {
+    font-size: 0.9375rem;
+  }
+}

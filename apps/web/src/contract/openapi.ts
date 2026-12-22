@@ -112,7 +112,7 @@ export interface Contract {
 }
 
 /** Orden de las etiquetas en la página: lo que se consulta primero, primero. */
-const TAG_ORDER = ['Sources', 'Stations', 'History', 'Scenarios'];
+const TAG_ORDER = ['Sources', 'Stations', 'History', 'Trips', 'Scenarios'];
 
 const METHOD_ORDER = ['get', 'post', 'put', 'patch', 'delete'];
 

@@ -24,6 +24,54 @@ namespace BarcelonaPulse.Api.Infrastructure.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "postgis");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("BarcelonaPulse.Api.Features.History.StationHour", b =>
+                {
+                    b.Property<long>("StationId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("station_id");
+
+                    b.Property<DateTimeOffset>("Hour")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("hour");
+
+                    b.Property<int>("Bikes")
+                        .HasColumnType("integer")
+                        .HasColumnName("bikes");
+
+                    b.Property<short>("Counted")
+                        .HasColumnType("smallint")
+                        .HasColumnName("counted");
+
+                    b.Property<int>("Docks")
+                        .HasColumnType("integer")
+                        .HasColumnName("docks");
+
+                    b.Property<short>("Empty")
+                        .HasColumnType("smallint")
+                        .HasColumnName("empty");
+
+                    b.Property<short>("Few")
+                        .HasColumnType("smallint")
+                        .HasColumnName("few");
+
+                    b.Property<short>("Full")
+                        .HasColumnType("smallint")
+                        .HasColumnName("full");
+
+                    b.Property<short>("Operating")
+                        .HasColumnType("smallint")
+                        .HasColumnName("operating");
+
+                    b.Property<short>("OutOfService")
+                        .HasColumnType("smallint")
+                        .HasColumnName("out_of_service");
+
+                    b.HasKey("StationId", "Hour")
+                        .HasName("pk_station_hours");
+
+                    b.ToTable("station_hours", (string)null);
+                });
+
             modelBuilder.Entity("BarcelonaPulse.Api.Features.History.TimelineSummary", b =>
                 {
                     b.Property<string>("SourceId")
@@ -592,6 +640,16 @@ namespace BarcelonaPulse.Api.Infrastructure.Migrations
 
                             t.HasCheckConstraint("ck_station_versions_validity", "valid_from IS NULL OR valid_to IS NULL OR valid_from < valid_to");
                         });
+                });
+
+            modelBuilder.Entity("BarcelonaPulse.Api.Features.History.StationHour", b =>
+                {
+                    b.HasOne("BarcelonaPulse.Api.Features.Stations.Station", null)
+                        .WithMany()
+                        .HasForeignKey("StationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_station_hours_stations_station_id");
                 });
 
             modelBuilder.Entity("BarcelonaPulse.Api.Features.History.TimelineSummary", b =>

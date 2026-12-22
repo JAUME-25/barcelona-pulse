@@ -59,7 +59,7 @@ export function byDay(items: readonly IngestionItem[]): DayIngestion[] {
       };
       rows.set(key, row);
     }
-    row.runs += 1;
+    row.runs += i.runs;
     row.accepted += i.observationsAccepted;
     row.duplicate += i.observationsDuplicate;
     row.conflicting += i.observationsConflicting;

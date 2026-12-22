@@ -137,9 +137,8 @@ Cada paso en Forge o en Cloudflare se hace mirando la pantalla real (los paneles
    ```
 
 10. **Comprobar** desde fuera: la portada, `https://pulse.jaumeperez.com/health/ready`
-    («Healthy») y la web en los tres modos sin errores en la consola, en escritorio, 375 y
-    320 px:
-    `E2E_BASE_URL=https://pulse.jaumeperez.com npx playwright test --config e2e/tools.config.ts --grep despliegue`
+    («Healthy») y la web en sus cuatro vistas sin errores en la consola, en escritorio y móvil:
+    `E2E_BASE_URL=https://pulse.jaumeperez.com E2E_DAY=2026-05-20 npx playwright test --config e2e/tools.config.ts --grep captura`
     (desde `apps/web`).
 11. **Monitor externo** (UptimeRobot, como jaumeperez.com): la portada y `/health/ready`. Hecho
     el 6-10-2026: dos monitores «HTTP / website monitoring», cada 5 min, con aviso por correo.
@@ -153,14 +152,34 @@ no despliega: un push con la CI en rojo no debería publicarse.
 
 Si el despliegue cambia `infra/nginx/pulse.conf` (el 7-10-2026, `geolocation=(self)` para
 «Cerca de mí»), hay que recargar nginx: Forge solo lo recarga al guardar desde su panel, no al
-desplegar. En Forge, el botón de reiniciar nginx del servidor (el nombre exacto, en pantalla) o,
-por SSH, `sudo service nginx reload`. Comprobación desde fuera:
+desplegar. La renovación del 22-12-2026 lo cambia: `location /relief/`, que guarda 30 días el relieve
+(sin recargar, funciona igual, pero el navegador lo revalida en cada visita). En Forge, el botón de
+reiniciar nginx del servidor (el nombre exacto, en pantalla) o, por SSH, `sudo service nginx reload`. Comprobación desde fuera:
 
 ```bash
 curl -sI https://pulse.jaumeperez.com/ | grep -i permissions-policy
 ```
 
 tiene que decir `geolocation=(self)`; hasta entonces, «Cerca de mí» falla siempre.
+
+## El despliegue de la renovación (22-12-2026)
+
+El primero que lleve esos cambios es distinto de los demás:
+
+- La migración `StationHours` crea una tabla y `migrate` la rellena con lo importado antes de arrancar
+  la API. En local, el mismo cálculo (`summarize`) tarda 20 s con 42 días; en el servidor, con 28 días y un disco más lento, puede ser cerca
+  de un minuto **con la API parada**. Ocupa unos 40 MB más.
+- `GET /api/sources/{id}/frames` ya no existe. La web se cambia después de que la API nueva responda
+  (`infra/deploy.sh`); quien tenga la página abierta de antes tendrá que recargarla.
+- No hace falta nada nuevo en el `.env`. El tiempo real viene apagado.
+- Volver atrás: desplegar el commit anterior. La tabla nueva se queda sin usar y no estorba.
+
+## Tiempo real
+
+Apagado. El día que el portal admita la IP del servidor, en el `.env` de producción
+`BICING_LIVE_ENABLED=true` y `OPENDATA_BCN_TOKEN=` con el token, y desplegar. Para saber si entra:
+`docker compose -f infra/compose.prod.yml --env-file .env logs --tail 20 api`. Si el portal lo rechaza,
+el servicio hace una sola petición, lo dice en el registro y se para (ADR 0018).
 
 ## Datos
 
@@ -188,7 +207,7 @@ El 6 de octubre de 2026, con `infra/compose.prod.yml` (proyecto `bp-prodtest`, p
 día de mayo, la web compilada como en `deploy.sh` y nginx 1.28 con `infra/nginx/pulse.conf`:
 cabeceras de seguridad en todas las rutas, `/api` y `/health/ready` a través de nginx, rutas de
 la aplicación que vuelven a `index.html`, archivos con caché de un año y gzip, y los tres modos
-con el mapa y sin errores en la consola en escritorio y móvil (`e2e/despliegue.capture.ts`).
+que había entonces, con el mapa y sin errores en la consola en escritorio y móvil.
 En local hay que usar otro nombre de proyecto (`-p`) y otro puerto: `compose.prod.yml` se llama
 igual que el entorno de desarrollo. Y no ejecutar `deploy.sh` en Windows: el `npm ci` del
 contenedor dejaría en `node_modules` binarios de Linux.

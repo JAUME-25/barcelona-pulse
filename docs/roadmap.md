@@ -1,6 +1,6 @@
 # Hoja de ruta
 
-Actualizado el 7 de octubre de 2026.
+Actualizado el 22 de diciembre de 2026.
 
 | Bloque | Estado | Criterio de cierre |
 | --- | --- | --- |
@@ -10,21 +10,22 @@ Actualizado el 7 de octubre de 2026.
 | **B3** Reproducción histórica | Hecho | Reproduce un periodo real respetando huecos y de forma determinista. |
 | **B4** Escenarios de cobertura | Hecho | Cálculo espacial comprobado, sin solapes duplicados ni conclusiones de demanda. |
 | **B5** Demo y portfolio | En curso | Demo estable y desplegada, rendimiento medido, caso técnico. |
+| **B6** Renovación | Hecho, sin desplegar | Diseño, API y web nuevos, probados en escritorio y móvil. |
+| **B7** Una portada útil | Hecho, sin desplegar | Quien hace siempre el mismo trayecto sabe qué estaciones usar y a qué hora salir. |
 
 ## Decisiones tomadas
 
-- **Diseño:** «Fanals», trabajado para que se oriente tan bien como la versión clara
-  (`docs/design.md`). Las otras dos direcciones se descartaron.
+- **Diseño:** «La maqueta» desde el 22-12-2026 (`docs/design.md`). Antes, «Fanals».
 - **B2 empieza por el histórico público.** El token del tiempo real queda para más adelante
   (pasos en `docs/data-sources.md`).
 - **Repositorio público** en GitHub (`JAUME-25/barcelona-pulse`), código con licencia MIT. Los
   datos y recursos de terceros conservan sus licencias (ver README).
-- **Reproducir:** el reproductor bajo el mapa, con los relojes de la semana y los pasos de 5
-  minutos de otra de las propuestas (`docs/design.md`).
+- **La portada es «Mi trayecto»** (22-12-2026): Jaume pidió un uso real para gente normal y la eligió entre
+  tres direcciones. El mapa y sus cuatro lentes quedan en «Explorar la ciudad».
+- **El tiempo es el mando principal** (22-12-2026): la franja del día, con pasos de 5 minutos, vale para
+  todas las lentes.
 - **Retención:** periodos elegidos, sin borrado automático; unas 4 semanas para el despliegue y
   `purge` para quitar días (ADR 0012).
-- **Experimentar:** el mando bajo el mapa, como en Reproducir, de las tres propuestas
-  (`docs/design.md`).
 
 ## B2: cómo se cerró
 
@@ -709,39 +710,41 @@ honesta de lo hecho.
     - Pruebas: 232 de la web, tipos, lint y formato en verde; capturas en los tres idiomas a
       1440 × 900, 1366 × 768, 375 y 320 px.
 
+## B6: la renovación (22-12-2026)
+
+La aplicación entera, rehecha: diseño, API y web. Qué cambió, por qué, qué se midió y qué
+queda sin comprobar: [renovacion-2026-12.md](renovacion-2026-12.md). Decisiones, ADR 0016 a 0019. Está
+en `main`, sin desplegar.
+
+## B7: la portada «Mi trayecto» (22-12-2026)
+
+«Voy de A a B los laborables a las 8:00»: en cuántos de los días importados había bici al salir y hueco al
+llegar, con las estaciones de siempre y con las de al lado, y cómo cambia saliendo antes o después. Cuenta
+lo que pasó, no predice, y funciona con el histórico que ya hay: no necesita el tiempo real.
+
+- API: `GET /api/sources/{id}/stations/{estación}/nearby` y un calendario de laborables con los festivos de
+  Barcelona (ADR 0020).
+- Las otras dos direcciones, sin hacer: «¿Me sirve desde esta casa?» (qué estaciones hay cerca de una
+  dirección y si son de fiar) y «La ficha de tu estación».
+- Con el tiempo real encendido, la misma página podría decir también cómo está ahora cada estación.
+
 ## Siguiente
 
-- Lo que queda de la propuesta del 7-10-2026 (el balance entre dos horas, la altitud, la página
-  del contrato, las altas y bajas, la tabla de resumen con su limpieza y el adaptador del feed
-  se hicieron el 8-10-2026, B5.26 a B5.33):
-  - Tiempo real, el transporte. Decidido el 8-10-2026: la opción A, el servidor pide el feed
-    cada 5 min con el token, y el proyecto queda en pausa hasta que el portal admita la IP del
-    VPS (petición enviada por «Contact us»). La opción B (el PC de Jaume pide el feed y lo
-    entrega a la API por un endpoint con secreto) se descarta de momento: un endpoint de
-    escritura, un script en casa y una frescura que depende de un PC encendido, todo para
-    tirarlo el día que el portal diga que sí. Cuando llegue A: un servicio en la API que pida el
-    feed una vez cada 5 min con el token del `.env` y se pare ante 403 o 429; las ingestas en
-    directo agrupadas en «Lo que entró cada día» (288 al día); la rejilla de huecos sin las
-    horas que aún no han pasado; y «en directo» solo con frescura comprobada.
-- Pendiente de antes: estaciones que más tiempo pasan vacías o llenas; tooltip en el marcador;
-  cada casilla de la rejilla de huecos a su hora; agrupación de marcadores a escala de ciudad
-  con los recuentos en texto; `/api/sources` agregado en SQL (hoy, varias consultas por fuente).
+1. Que Jaume la use y diga qué no le convence.
+2. Desplegar. El primer despliegue lleva una migración que rellena una tabla con la API parada
+   (`docs/despliegue.md`, «El despliegue de la renovación»).
+3. Regenerar las tres capturas de la página de jaumeperez.com y poner al día `docs/caso-tecnico.md`:
+   las dos cosas enseñan el diseño anterior.
+4. Tiempo real: el servicio está hecho y apagado (ADR 0018). Falta que el portal admita la IP del VPS.
+   Entonces: encenderlo, mirar la frescura unos días y decidir si se dice «En directo» y si la página se
+   refresca sola.
 
 ## Backlog
 
-- Riesgos vistos en la revisión del 7-10-2026, sin arreglar (el solape de versiones, la caché del
-  patrón y el CORS con `POST` se cerraron en B5.21 y B5.25):
-  - `/health/ready` queda fuera del límite por IP y abre una conexión por petición.
-  - `purge` borra por instante, no por ingesta: las observaciones del día que caen fuera de él
-    sobreviven y la fuente sigue diciendo que tiene datos.
-  - La regla del estado y la precedencia de la leyenda están cuatro veces en SQL y una en la
-    web, con el umbral de «pocas» duplicado; el patrón tiene prueba de su regla, no cruzada con
-    el mapa como la línea temporal.
-  - Web: desde la ficha hay más de diez tabulaciones hasta el buscador y no hay «saltar a la
-    lista»; `useScenario` llama a `setState` durante el render; `App.tsx` (970 líneas) y
-    `StationMap.tsx` (770) mezclan los tres modos.
-- En móvil, el sello sobre el mapa como botón que abra «Qué muestra y qué no».
-- El caso técnico (`docs/caso-tecnico.md`, B5.4) no recoge lo hecho el 7 y el 8-10-2026.
+- `purge` borra por instante, no por ingesta: las observaciones del día que caen fuera de él sobreviven y
+  la fuente sigue diciendo que tiene datos.
+- La precedencia de la leyenda está en SQL (`AvailabilitySql`) y en la web (`availability.ts`). Una
+  prueba las cruza en la línea temporal; el patrón tiene la suya.
 - La reimportación de mayo en producción (8-10-2026) abrió 3 versiones que en local, con los
   mismos archivos, no se abrieron: mirar cuáles (`GET /api/stations/{id}` da las versiones).
 
@@ -749,24 +752,13 @@ honesta de lo hecho.
   aún supone los de antes hasta la versión siguiente, incluidos los minutos antes de la primera
   publicación del día ya importado. Para resolverlo del todo, guardar cuándo se vio por última
   vez cada versión (migración).
-- Límites: en los ~15 s que tarda la API en calcular la rejilla al arrancar, una visita que abra
-  la ficha aún la calcula ella. Si llegara a importar, compartir el cálculo en curso entre
-  peticiones o guardar un resumen por día y hora en cada ingesta.
-- Mapa: los marcadores sin dato son discretos a propósito; si se filtran solo esos, cuesta
-  verlos a escala de ciudad.
-- Web: a escala de ciudad, 540 marcadores se solapan; valorar una vista agregada que no esconda
-  estados.
-- Experimentar: añadir y mover estaciones sin ratón ni pantalla táctil (hoy solo se deshace con
-  el teclado). Probar el arrastre con el dedo en un teléfono de verdad (en Playwright solo se ha
-  probado el toque para añadir).
-- Tiempo real con el token de Open Data BCN (`Authorization: <token>`; un 302 a `/tokens` es un
-  fallo de autenticación): tarea programada y «Última observación» con frescura medida.
-- Reproducir: los fotogramas pesan 110 KB por hora con Brotli (2,6 MB un día). Si pesa en
-  móvil, formato por columnas (~58 KB) o caché comprimida en el servidor. Medir también la
-  reproducción a la velocidad más alta en móvil (arrastrar el mapa ya está medido: 48 fps).
-- Mapa: al moverse en móvil, explorar y reproducir van a 48 fps y experimentar a 60. La
-  diferencia probable son los números dentro de los marcadores (experimentar no los lleva y sus
-  marcadores son más pequeños): comprobarlo antes de cambiar nada (p. ej., números desde z14).
+- «Ritmos» y el patrón de la ficha cuentan los festivos entre semana como laborables; la portada, no
+  (ADR 0020). Pasarlos a `BarcelonaCalendar` pide recalcular lo que sale de `station_hours`.
+- Si alguien cambia un escenario de cobertura a medio calcular, PostGIS corta la consulta con un error de
+  GEOS y la API lo apunta como un 500. Nadie lo ve, pero ensucia el registro.
+- Cobertura: añadir y mover estaciones sin ratón ni pantalla táctil (hoy con el
+  teclado solo se deshace).
+- Probar en un teléfono de verdad: la hoja, la franja y el mapa con los dedos. Hasta ahora, móvil emulado.
 - Índice no único en `station_versions(station_id)` si las consultas de detalle crecen.
 - Fuentes: aclarar condiciones del GBFS del operador antes de cualquier uso.
 

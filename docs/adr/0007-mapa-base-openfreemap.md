@@ -1,6 +1,7 @@
 # 0007. Mapa base de OpenFreeMap con degradación útil
 
-Fecha: 2026-10-05. Estado: aceptada.
+Fecha: 2026-10-05. Estado: aceptada. Desde el 22-12-2026 solo se usan sus teselas: el estilo es propio
+(ADR 0019).
 
 ## Contexto
 

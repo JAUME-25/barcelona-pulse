@@ -22,40 +22,49 @@ que solo reenvían llamadas.
 | --- | --- |
 | `Features/Sources` | Fuentes de datos (observada o sintética) y `GET /api/sources` con el periodo observado y los días que se pueden reproducir (ADR 0011). |
 | `Features/Stations` | Estaciones, versiones de atributos y observaciones; regla del estado en un instante; `GET /api/stations` y `GET /api/stations/{id}`. |
-| `Features/Ingestion` | Contrato normalizado, validación común, `StationIngestor` (idempotente) y adaptadores: `Demo/DemoFixtureAdapter` y `BicingArchive/BicingArchiveAdapter`. |
-| `Features/History` | Reproducir un periodo: línea temporal `GET /api/sources/{id}/timeline`, leída del resumen por paso `timeline_summaries` que mantienen la ingesta y la purga (ADR 0015; antes calculada al pedirla, ADR 0009), y fotogramas `GET /api/sources/{id}/frames` (ADR 0010). |
+| `Features/Ingestion` | Contrato normalizado, validación común, `StationIngestor` (idempotente) y adaptadores: `Demo`, `BicingArchive` y `BicingLive`, este con su servicio cada 5 minutos, apagado por defecto (ADR 0018). |
+| `Features/History` | El tiempo: un día entero `GET /api/sources/{id}/days/{day}` (ADR 0016), los días importados con su forma `…/days`, el ritmo de toda la red `…/rhythm` (ADR 0017) y la línea temporal de un rango `…/timeline`. Los tres últimos leen dos resúmenes que mantienen la ingesta y la purga (`HistorySummaries`, ADR 0015 y 0017). |
+| `Features/Trips` | «Mi trayecto»: lo que pasó día por día en una estación y en las que tiene a menos de 400 m, `GET /api/sources/{id}/stations/{estación}/nearby` (ADR 0020). |
 | `Features/Scenarios` | Cobertura (B4): áreas de estudio `GET /api/study-areas` y escenarios `POST /api/scenarios/coverage`, calculados en EPSG:25831 y sin guardar (ADR 0013). |
-| `Infrastructure` | `PulseDbContext`, migraciones, registro de servicios, CLI, utilidades de instantes y geometría. |
+| `Infrastructure` | `PulseDbContext`, migraciones, registro de servicios, CLI, utilidades de instantes y geometría, y qué días se trabaja en Barcelona (`BarcelonaCalendar`). |
 
-La web (`apps/web`) sigue la misma idea: `features/stations` con el mapa, la lista, el detalle y
-las reglas de presentación; `features/history` con el modo «Reproducir»; `api` con el cliente
-tipado; `app` con la composición y el tema visual (`theme.ts`).
+La web (`apps/web`) sigue la misma idea:
+
+| Carpeta | Responsabilidad |
+| --- | --- |
+| `src/app` | Qué página abre una dirección (`Root`, `page.ts`), la composición de «Explorar la ciudad» (`App`), cabecera, titular, qué se ve y su URL (`useView`), la hoja del móvil (`useDeck`) y el amanecer de la primera visita (`useOpening`). |
+| `src/features/trip` | La portada, «Mi trayecto»: la cuenta de días y qué estación proponer (`trip.ts`), lo elegido y su URL (`tripChoice.ts`) y la página (`TripPage`). |
+| `src/features/day` | El tiempo: el día descodificado (`day.ts`), el reloj (`clock.ts`), la franja y el calendario. |
+| `src/features/scene` | El mapa: estilo propio, sol, luz y la capa WebGL de las columnas (ADR 0019). |
+| `src/features/network`, `stations` | Leyenda, filtros, lista, distritos y ficha de una estación. |
+| `src/features/balance`, `rhythm`, `scenarios` | Las lentes Cambios, Ritmos y Cobertura. |
+| `src/features/story` | «El día en un minuto»: escenas calculadas con los datos del día. |
+| `src/features/limits` | «Qué muestra y qué no». |
+| `src/i18n`, `src/api`, `src/contract` | Textos en tres idiomas, cliente tipado y la página del contrato. |
+
+El reloj vive fuera de React: al reproducir cambia en cada fotograma y solo lo oyen el mapa y la
+franja. Los componentes se vuelven a pintar cuando cambia el paso del dato, cada 5 minutos del día.
 
 ## Flujo de una consulta
 
 1. La web pide `GET /api/sources` y elige una fuente: una observada con datos si existe; si no, la
    demo. Nunca combina dos.
-2. Pide `GET /api/stations?source=…`. Sin `at`, la API usa el final de los datos para una fuente
-   sintética y el momento actual para una observada (`atBasis` lo dice).
-3. La API toma, por estación, la versión de atributos vigente en `at` y la última observación
-   ≤ `at` (SQL explícito con `LEFT JOIN LATERAL` sobre el índice único
-   `(station_id, observed_at)`, ADR 0008), y aplica la tolerancia de la fuente.
-4. La web pinta el mapa con una capa de símbolos (imágenes generadas en canvas, sin un nodo DOM
-   por estación) y la lista con los mismos datos. La selección se comparte y va en la URL
-   (`?estacion=<id de origen>`).
-5. Para reproducir un periodo, `GET /api/sources/{id}/timeline` aplica la misma regla en una
-   rejilla de pasos y devuelve, en cada uno, cuántas estaciones tienen dato y cuántas bicis
-   suman. Los huecos se ven como pasos con menos estaciones con dato (ADR 0009).
-6. Al reproducir, la web pide la línea temporal del día cada 5 min y la de la semana por horas.
-   El estado de las estaciones llega en fotogramas de una hora (`GET /api/sources/{id}/frames`,
-   ADR 0010): una petición por hora del día, con la siguiente pedida por adelantado. Mientras
-   llega una hora se sigue viendo el último paso ya cargado.
-7. «Qué muestra y qué no» pide la línea temporal de cada semana importada cada 15 minutos (con
-   mayo, 4 peticiones) para la rejilla de huecos, y la guarda mientras la página siga abierta:
-   cada petición cuenta para el límite de la API. Desde el 8-10-2026 la línea temporal se lee
-   del resumen por paso de 5 minutos que mantienen la ingesta y la purga (`timeline_summaries`,
-   ADR 0015): una semana son milisegundos, también la primera vez, sin caché en memoria ni
-   precalentamiento.
+2. En la portada pide `…/nearby` de la salida y de la llegada, y con eso cuenta. Cambiar la hora, la bici
+   o la estación propuesta no pide nada más. Lo que sigue es «Explorar la ciudad».
+3. Pide el día que toca, entero: `GET /api/sources/{id}/days/{day}`. La API toma, por estación y paso,
+   la versión de atributos vigente y la última observación anterior dentro de la tolerancia (ADR 0005),
+   y devuelve un carácter por paso (ADR 0016). El día siguiente se pide por adelantado.
+4. La web descodifica el día una vez. Mover la hora, reproducir, comparar dos horas o contar el día en
+   un minuto no piden nada más.
+5. La lente activa convierte las estaciones en columnas (`barsForState`, `barsForChange`…) y la capa de
+   WebGL las pinta. La lista y las cifras salen de los mismos datos. Lo que se ve va en la URL.
+6. «Ritmos» pide `GET /api/sources/{id}/rhythm` una vez por página; la ficha de una estación, su
+   detalle y su patrón; «Cobertura», un `POST` por cambio.
+7. «Qué muestra y qué no» pide la línea temporal de cada semana importada cada 15 minutos para la
+   rejilla de huecos, y la guarda mientras la página siga abierta.
+
+`GET /api/stations?source=…&at=…` sigue siendo la forma directa de preguntar por un instante: es la
+referencia contra la que se prueban las demás.
 
 ## Ingesta
 
@@ -91,16 +100,17 @@ Puntos de entrada, por línea de comandos (no hay endpoint HTTP de importación)
 ## Contrato HTTP
 
 - OpenAPI 3.1 generado al compilar (`Microsoft.Extensions.ApiDescription.Server`) en
-  `apps/api/openapi/barcelona-pulse-api.json`, versionado. También se sirve en `/openapi/v1.json`.
+  `apps/api/openapi/barcelona-pulse-api.json`, versionado. También se sirve en `/api/openapi/v1.json`.
 - `openapi-typescript` genera `apps/web/src/api/schema.d.ts`; `openapi-fetch` lo usa en el
   cliente. La CI comprueba que ninguno de los dos difiere de lo versionado.
 - Enums en `snake_case`, números estrictos y campos requeridos según los constructores.
 - Errores como `application/problem+json` (RFC 9457): 400 con `errors` por parámetro, 404 y
   429.
 - Validadores (ADR 0014): el estado en un instante pedido, el detalle y el patrón de una
-  estación, la línea temporal y los fotogramas llevan un ETag débil con la versión de los datos
+  estación, la línea temporal, el día entero, los días y el ritmo llevan un ETag débil con la versión de los datos
   de su rango y `Cache-Control: private, no-cache`; con `If-None-Match` responden 304 sin
-  calcular nada. «Ahora» de una fuente observada no se valida. La versión lleva también la
+  calcular nada. El día, los días, el ritmo y el patrón se guardan además en memoria ya comprimidos
+  (`CompressedJsonCache`, 64 MB como mucho), con esa versión en la clave. «Ahora» de una fuente observada no se valida. La versión lleva también la
   compilación (`DataVersion.Build`): un despliegue invalida lo que guardó el navegador.
 
 ## Seguridad y operación
@@ -112,7 +122,8 @@ Puntos de entrada, por línea de comandos (no hay endpoint HTTP de importación)
   permisos de solo lectura y ningún secreto.
 - CORS solo para los orígenes de `Cors:AllowedOrigins`: `GET` y el `POST` de la cobertura, un
   cálculo sin estado. En local y en producción no hace falta: Vite y nginx reenvían `/api`.
-- Límite de 120 peticiones por minuto e IP en `/api` (configurable). Consultas acotadas: caja
+- Límite de 120 peticiones por minuto e IP en `/api` y en `/health/ready` (configurable; 600 en el
+  Compose de desarrollo, porque las pruebas de navegador abren muchas páginas seguidas). Consultas acotadas: caja
   máxima de 1° y un máximo de 1 000 estaciones por respuesta (`truncated` lo indica).
 - El patrón de una estación se calcula como mucho de dos en dos; los demás esperan y, si
   mientras tanto otro ha calculado el mismo, lo toman de la caché. La espera tiene tope
@@ -120,7 +131,7 @@ Puntos de entrada, por línea de comandos (no hay endpoint HTTP de importación)
   con `Retry-After` en vez de seguir en cola hasta que nginx corte a los 30 s. Se guarda en la
   caché en memoria con la versión de la fuente en la clave (la misma del ETag). Hasta el
   8-10-2026 la línea temporal pasaba por lo mismo (dos a la vez, 10 s, caché por rango); desde el
-  resumen por paso (ADR 0015) no hace falta. Las consultas de estado, fotogramas y línea temporal
+  resumen por paso (ADR 0015) no hace falta. Las consultas de estado, del día y de la línea temporal
   tienen un tope de 10 s (`StationQueries.QueryTimeoutSeconds`).
 - Registro de peticiones (`Infrastructure/RequestLogging.cs`): solo las que merecen mirarse,
   lentas (más de 1 s), rechazadas por el límite (429), sin hueco (503) y con fallo (5xx), con
@@ -176,16 +187,39 @@ NuGet, npm, Docker Hub y MCR). Se fijan versiones exactas; los archivos de bloqu
 | PostgreSQL / PostGIS | 18.6 / 3.6.4 | `postgis/postgis:18-3.6`, fijada por digest. Solo `linux/amd64`. |
 | Node.js | 24 LTS (24.18 probado) | `.nvmrc`. |
 | React | 19.3.0 | |
-| Vite / plugin React | 8.3.2 / 6.1.2 | |
+| Vite / plugin React | 8.4.5 / 6.1.2 | Actualizado el 22-12-2026. |
 | TypeScript | 5.9.3 | No 7.0: typescript-eslint (`<6.1`) y openapi-typescript (`^5`) aún no lo admiten. |
 | MapLibre GL JS | 6.12.0 | Exige WebGL2; solo ESM. |
 | openapi-typescript / openapi-fetch | 7.13.0 / 0.17.0 | |
 | Vitest / jsdom / Playwright | 5.0.3 / 30.1.2 / 1.63.0 | Playwright usa Chromium 153. |
-| ESLint / typescript-eslint | 10.12.0 / 8.71.1 | |
+| ESLint / typescript-eslint | 10.17.0 / 8.77.0 | |
 
 Para actualizar: cambia la versión, ejecuta las pruebas y la CI, y actualiza esta tabla.
 
-## Mediciones
+## Mediciones de la renovación (22-12-2026)
+
+Mismo equipo que abajo, compilación de producción, GPU, 42 días importados (6,4 millones de
+observaciones). «Móvil» es 375×812 emulado, no un teléfono.
+
+| Qué | Antes | Ahora |
+| --- | --- | --- |
+| Reproducir un día entero, datos que se bajan | 2,6 MB en 24 fotogramas | 161 KB en una |
+| Reproducir un día entero, a la velocidad más alta | 43,7 s | 24,2 s |
+| Fluidez con el día corriendo | tareas largas un 13 % del tiempo | 60 fps en escritorio y móvil, 0 tareas largas, p99 16,8 ms |
+| El día entero en la API | — | 1,0 s la primera vez, 19 ms después |
+| Ritmo de toda la red | no existía | 0,52 s la primera vez, 5 ms después; 123 KB |
+| Días importados con su forma | no existía | 42 ms, 9,8 KB |
+| `GET /api/sources` | 12 ms | 14–22 ms |
+
+JavaScript comprimido: 146 KB para la aplicación y 282 KB para el mapa, en su propio fragmento, más
+144 KB de su worker. Repetir la medición de fluidez, desde `apps/web`:
+`npx playwright test --config e2e/tools.config.ts --grep medicion`.
+
+## Mediciones hasta octubre de 2026
+
+De la versión anterior («Fanals», con fotogramas). Las de la API que no se nombran arriba siguen
+valiendo; las de carga y fluidez de la web, no: los guiones que las hacían se quitaron con ella.
+
 
 Entorno: Windows 11, 16 núcleos, Docker Desktop 29.6 (API y PostGIS en el mismo equipo),
 compilación de producción servida por `vite preview`, Chromium 153 con la GPU. Móvil: 375×812 y
@@ -259,8 +293,3 @@ de Playwright añade el retraso de sus comprobaciones: la lista parecía tardar 
 - El tiempo del mapa depende de la red hasta OpenFreeMap; la red no se limitó.
 - Probado y descartado: `content-visibility: auto` en las filas de la lista empeoraba la carga en
   móvil (lista de 1,7 a 2,2 s con el reloj de Playwright).
-
-Para repetirlas, desde `apps/web` y sin `E2E_BASE_URL` (Playwright compila y abre
-`vite preview`): `npx playwright test --config e2e/tools.config.ts --grep medicion` (todas;
-escriben `test-results/measurements.json`), `--grep "tiempos de carga"`, `--grep fluidez` o
-`--grep perfil` (en qué se va el tiempo de la carga en móvil).

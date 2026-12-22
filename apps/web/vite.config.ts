@@ -11,7 +11,7 @@ export default defineConfig({
   build: {
     // Dos páginas: la aplicación y el contrato de la API (/contrato.html), que comparte tema,
     // fuentes e idiomas pero no carga el mapa.
-    rollupOptions: {
+    rolldownOptions: {
       input: {
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
         contrato: fileURLToPath(new URL('./contrato.html', import.meta.url)),
@@ -33,6 +33,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],
+    setupFiles: ['src/test/setup.ts'],
     css: false,
     // Las peticiones de las pruebas necesitan una URL absoluta; fetch está simulado.
     env: { VITE_API_BASE_URL: 'http://api.test' },

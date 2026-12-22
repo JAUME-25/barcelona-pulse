@@ -19,7 +19,7 @@ export class MapBoundary extends Component<
   }
 
   override render(): ReactNode {
-    if (this.state.failed) return <div className="station-map" aria-hidden="true" />;
+    if (this.state.failed) return null;
     return this.props.children;
   }
 }

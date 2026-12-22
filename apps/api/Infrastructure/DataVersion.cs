@@ -7,7 +7,7 @@ namespace BarcelonaPulse.Api.Infrastructure;
 /// Versión de los datos de una fuente en un rango de instantes (ADR 0014): la última ingesta
 /// terminada que toca el rango y cuántas purgas ha habido. Una ingesta de otros días no la
 /// cambia; una purga, siempre. Sirve de clave de caché (línea temporal) y de ETag (estado,
-/// fotogramas, patrón), que así valen hasta que entren o salgan datos de ese rango.
+/// días enteros, ritmo, patrón), que así valen hasta que entren o salgan datos de ese rango.
 /// </summary>
 public static class DataVersion
 {

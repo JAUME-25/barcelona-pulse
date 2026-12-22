@@ -41,12 +41,13 @@ docker compose run --rm api ingest bicing-archive --day 2026-08-20  # un día re
 docker compose run --rm api ingest bicing-live --status-file a.json --info-file b.json  # una instantánea del feed (token)
 docker compose run --rm api purge bicing-bcn --day 2026-08-20      # qué borraría (con --yes, lo borra)
 docker compose run --rm api ingest study-areas                     # áreas de estudio de la cobertura (B4)
-docker compose run --rm api summarize bicing-bcn                   # recalcular el resumen de la línea temporal (ADR 0015)
+docker compose run --rm api summarize bicing-bcn                   # recalcular los resúmenes del histórico (ADR 0015 y 0017)
 docker compose run --rm -e BP_REQUIRE_DB=true sdk dotnet test      # pruebas de backend
 docker compose run --rm --no-deps sdk dotnet format BarcelonaPulse.slnx --verify-no-changes
 npm --prefix apps/web run dev                                      # web en http://localhost:5173
 npm --prefix apps/web test                                         # vitest
 npm --prefix apps/web run test:e2e                                 # humo con Playwright
+node scripts/build-relief.mjs                                      # relieve de la web (Terrain Tiles)
 ```
 
 En este equipo no hay SDK de .NET instalado: todo lo de .NET va por el contenedor `sdk`.
@@ -79,20 +80,23 @@ Jaume ejecuta los comandos en Forge y pega la salida.
 - El recuento de observaciones de cada fuente (`data_sources.observation_count`) lo llevan la
   ingesta y `purge` en su transacción (ADR 0012): si se borran observaciones por otra vía,
   descuadra.
-- El resumen de la línea temporal (`Features/History/TimelineSummary.cs`, ADR 0015; lo mantienen
-  la ingesta y la purga en su transacción) repite en SQL la regla del estado en un instante y la
-  precedencia de la leyenda (`availability.ts`) para vacías y llenas. Si cambia una, cambian las
-  otras, y tras cambiar el SQL hay que recalcular con `summarize`; la prueba
-  `Every_step_matches_the_map_at_that_instant` lo vigila. Si se borran observaciones por otra vía
-  que `purge`, el resumen descuadra: `summarize` lo arregla. El patrón de la estación (`Features/Stations/StationPattern.cs`) las repite también,
-  con el umbral de «pocas» (`FEW_BIKES_MAX`, 3), y necesita el JIT apagado (0,9 s en vez de 28 ms).
-  Se guarda en la caché con la versión de la fuente en la clave y pasa por un `ComputationGate`
-  (2 a la vez, 5 s de espera, luego 503 con `Retry-After`); la línea temporal ya no pasa por
-  ninguno (lee del resumen). El paso es estático: las pruebas que lo ocupan van en la colección
-  `station-pattern` con las demás que piden patrones.
+- Los dos resúmenes del histórico (`Features/History/HistorySummaries.cs`: `timeline_summaries`, la red
+  por paso, ADR 0015, y `station_hours`, cada estación por hora, ADR 0017) los mantienen la ingesta y
+  la purga en su transacción. La precedencia de la leyenda está en SQL una sola vez
+  (`Features/Stations/AvailabilitySql.cs`) y en la web otra (`availability.ts`): si cambia una, cambia
+  la otra, y después se recalcula con `summarize`. Lo vigila
+  `Every_step_matches_the_map_at_that_instant`. Si se borran observaciones por otra vía que `purge`,
+  descuadran: `summarize` lo arregla.
+- El patrón de la estación (`Features/Stations/StationPattern.cs`) necesita el JIT apagado (0,9 s en vez
+  de 28 ms), se guarda en la caché con la versión de la fuente y pasa por un `ComputationGate` (2 a la
+  vez, 5 s de espera, luego 503 con `Retry-After`). El paso es estático: las pruebas que lo ocupan van
+  en la colección `station-pattern` con las demás que piden patrones.
+- El día entero (ADR 0016, `DayQuery.cs` y `features/day/day.ts`) lleva un carácter por paso: «_» es
+  sin cifra y «0» es cero. Un estado nuevo pide letra en los dos lados y en la descripción del
+  contrato. El día, los días, el ritmo y el patrón se guardan ya comprimidos (`CompressedJsonCache`).
 - Las respuestas llevan ETag con la versión de los datos (`Infrastructure/DataVersion.cs`, ADR
-  0014): la línea temporal (y su caché) con la de su rango; el estado, el detalle, los fotogramas
-  y el patrón con la de toda la fuente, porque llevan atributos de estación (`firstSeenAt`,
+  0014): la línea temporal (y su caché) con la de su rango; el estado, el detalle, el
+  día entero, el ritmo y el patrón con la de toda la fuente, porque llevan atributos de estación (`firstSeenAt`,
   `lastSeenAt`, versiones) que cualquier día importado cambia. Si una consulta nueva depende de
   datos de otros días, su versión tiene que cubrirlos, o servirá un 304 (o una caché) viejo.
   «Ahora» no se valida.
@@ -104,14 +108,14 @@ Jaume ejecuta los comandos en Forge y pega la salida.
   y abrir en cualquier orden; si al confirmar quedan dos vigentes, la ingesta entera falla.
 - Un `MAX(observed_at)` sobre el join de observaciones y estaciones recorre todo el histórico
   (~100 ms con una semana): usa `StationQueries.LatestObservationAsync`, que va por estación.
-- «Reproducir» pide fotogramas de una hora (`/api/sources/{id}/frames`, ADR 0010), no
-  `/api/stations` por paso: la API admite 120 peticiones por minuto e IP. Las capturas seguidas
-  también pueden agotarlo (sale «Too Many Requests»): espera un minuto.
+- Moverse por el día no pide nada: la web baja el día entero (`useDay.ts`, guarda 6). Si un cambio hace
+  que reproducir pida algo por paso, está mal.
+- El humo se pasa sin nada más en marcha: con las pruebas del backend a la vez, que usan la misma base,
+  fallan esperas que a solas pasan.
+- El límite de la API es 120 peticiones por minuto e IP en producción y 600 en el Compose local
+  (`API_RATE_LIMIT`): el humo en paralelo agotaba los 120.
 - «Qué muestra y qué no» pide una línea temporal por semana importada y la guarda en la página
-  (`features/limits/quality.ts`): sin eso, abrirla y cerrarla agotaba el límite. Cada recarga
-  vuelve a pedirlas. Desde el 8-10-2026 la línea temporal se lee de `timeline_summaries` (ADR
-  0015, milisegundos), sin caché en memoria ni precalentamiento (`TimelineWarmUp` se quitó ese
-  mismo día).
+  (`features/limits/quality.ts`). Se lee de `timeline_summaries`: milisegundos, sin caché.
 - Una estación sin ninguna observación hasta el momento mostrado no «nunca ha informado»: al
   principio del periodo importado puede no haber empezado aún. Se dice «Ningún dato hasta este
   momento».
@@ -126,11 +130,28 @@ Jaume ejecuta los comandos en Forge y pega la salida.
 - Las traducciones de los supuestos de la cobertura van por posición y solo para
   `cobertura-geometrica` v1 con 7 supuestos: si cambian en `CoverageQuery.Model`, sube la versión
   o cambia también `ca.tsx` y `en.tsx`, o saldrán supuestos que no son.
-- La fluidez se mide con la compilación de producción y la GPU (`e2e/reproduccion.measure.ts`):
-  en el servidor de desarrollo React va varias veces más lento y, sin ventana, Chromium pinta
-  WebGL por software.
+- La fluidez se mide con la compilación de producción y la GPU (`e2e/reproduccion.measure.ts`): en el
+  servidor de desarrollo React va varias veces más lento y, sin ventana, Chromium pinta WebGL por
+  software.
+- Hay dos páginas en la misma SPA: la portada (`features/trip/TripPage.tsx`) y «Explorar la ciudad»
+  (`app/App.tsx`). Decide `app/page.ts`: un parámetro nuevo de la ciudad va en `CITY_PARAMS`, o su enlace
+  abrirá la portada. La ciudad lleva siempre `modo` (`modo=estado`); en el humo, `open` abre la ciudad y
+  `openTrip`, la portada.
+- La portada cuenta lo que pasó y no predice (ADR 0020): la API da hechos (`Features/Trips`) y la regla
+  está solo en `features/trip/trip.ts`. Cambiar la hora, la bici o la estación no pide nada.
+- Los festivos salen de `Infrastructure/BarcelonaCalendar.cs` y solo los usa la portada: Ritmos y el patrón
+  de la ficha los cuentan aún como laborables.
+- Un control que se arrastra dentro de una página que se desplaza espera a saber si el gesto del dedo es
+  horizontal (`Departures.tsx`): si actúa al apoyarlo, desplazar la página cambia el valor.
+- El reloj (`features/day/clock.ts`) vive fuera de React y avisa de dos cosas: cada fotograma (mapa y
+  franja) y cada paso del dato (componentes). Un componente suscrito a los fotogramas se carga los 60 fps.
+- Las columnas son una capa propia de WebGL2 (`features/scene/ColumnsLayer.ts`): en las pruebas no hay
+  mapa, lo sustituye `src/test/FakeCityMap.tsx`. `mockApi` y `renderApp` están en `src/test/app.tsx`.
+- Tras editar varios archivos seguidos, Vite puede servir uno a medio escribir: espera un segundo y
+  recarga antes de dar una captura por mala.
 - El navegador integrado de Claude no pinta WebGL si su ventana no está al frente: el mapa se
-  revisa con las capturas de Playwright (`e2e/*.capture.ts`). En móvil, capturas de pantalla y no
+  revisa con las capturas de Playwright (`e2e/capturas.capture.ts`, con `--grep captura`). En móvil,
+  capturas de pantalla y no
   `fullPage`: en páginas largas Chromium deja el mapa en negro.
 - La cobertura (ADR 0013) redondea las superficies al metro cuadrado: sin eso, una estación en
   zona ya cubierta «ganaba» 1e-8 m². «Sin cambio» en la web es ganar y perder 0 exactos.
@@ -138,6 +159,9 @@ Jaume ejecuta los comandos en Forge y pega la salida.
   ensayarlo en local, `-p bp-prodtest` y otro `API_PORT`, o recrearía los contenedores de
   desarrollo. Y `infra/deploy.sh` no se ejecuta en Windows: su `npm ci` en un contenedor deja
   binarios de Linux en `node_modules`.
+- El tiempo real (`Features/Ingestion/BicingLive/BicingLivePoller.cs`, ADR 0018) está apagado y no se ha
+  probado contra el portal de verdad. No lo enciendas para probar: usa un portal simulado
+  (`BicingLivePollerTests`). Ante 401, 403 o la redirección a `/tokens` se para hasta reiniciar.
 - Detrás de nginx, el límite por IP depende de `ForwardedHeaders:KnownNetworks`: sin él, todas
   las visitas comparten los 120 por minuto de la IP del proxy.
 - SharpCompress 1.0.0: `SevenZipArchive.Open(...)` (la documentación de `master` dice
@@ -146,7 +170,8 @@ Jaume ejecuta los comandos en Forge y pega la salida.
 - Importar un día real descarga ~25 MB del portal de Open Data BCN: no lo metas en pruebas ni
   en CI; para eso están los fixtures.
 - `OperatorTestStationTests` migra la base solo hasta `RemoveOperatorTestStation` y añade a mano
-  lo que el modelo de hoy espera (`purge_generation`, `altitude`, la tabla `timeline_summaries`):
+  lo que el modelo de hoy espera (`purge_generation`, `altitude`, `timeline_summaries`,
+  `station_hours`):
   una columna o tabla nueva en el modelo hay que añadirla ahí, o la prueba falla con «column …
   does not exist» o «relation … does not exist».
 - Los fixtures del histórico (`tests/…/Fixtures/BicingArchive/*.7z`) se regeneran con
@@ -160,6 +185,9 @@ Jaume ejecuta los comandos en Forge y pega la salida.
 
 ## Diseño
 
-Diseño único «Fanals» (`docs/design.md`, tokens en `apps/web/src/app/theme.ts`). Ningún
-estado depende solo del color. El cian está reservado para cobertura y escenarios (B4): no lo uses
-para otra cosa. El marcador de estación es un octógono: una manzana del Eixample.
+La portada es «Mi trayecto»: una frase que se rellena y dos torres de días. Diseño «La maqueta»
+(`docs/design.md`): la ciudad blanca, la luz del sol de la hora mostrada y las
+estaciones como columnas. Colores de los datos en `apps/web/src/app/theme.ts`, los de la interfaz en
+`src/styles/tokens.css`, la luz en `src/features/scene/light.ts`. Ningún estado depende solo del color.
+El cian está reservado para cobertura y escenarios: no lo uses para otra cosa. La planta de la columna
+es un octógono: una manzana del Eixample. No hay interruptor de tema: de noche, la interfaz es oscura.

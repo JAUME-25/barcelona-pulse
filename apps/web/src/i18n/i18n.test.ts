@@ -60,13 +60,13 @@ describe('catalán', () => {
   });
 
   it('el nombre del área con su artículo', () => {
-    const of = (area: string) => inLang('ca', () => t().scenario.of(area, '7,46 km²', 300));
+    const of = (area: string) => inLang('ca', () => t().scenario.headline(area, 300));
     expect(of('Eixample')).toBe(
-      'De l’àrea de l’Eixample (7,46 km²) a menys de 300 m en línia recta.',
+      'de la superfície de l’Eixample és a menys de 300 m d’una estació, en línia recta.',
     );
-    expect(of('Horta-Guinardó')).toMatch(/^De l’àrea d’Horta-Guinardó /);
-    expect(of('Les Corts')).toMatch(/^De l’àrea de les Corts /);
-    expect(of('Barcelona')).toMatch(/^De l’àrea de Barcelona /);
+    expect(of('Horta-Guinardó')).toMatch(/^de la superfície d’Horta-Guinardó /);
+    expect(of('Les Corts')).toMatch(/^de la superfície de les Corts /);
+    expect(of('Barcelona')).toMatch(/^de la superfície de Barcelona /);
   });
 });
 

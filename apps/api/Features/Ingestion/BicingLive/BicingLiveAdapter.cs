@@ -36,11 +36,26 @@ public static class BicingLiveAdapter
         ct.ThrowIfCancellationRequested();
         var statusHash = Convert.ToHexStringLower(SHA256.HashData(statusBytes));
         var infoHash = Convert.ToHexStringLower(SHA256.HashData(infoBytes));
-        var combined = Convert.ToHexStringLower(SHA256.HashData(System.Text.Encoding.ASCII.GetBytes(statusHash + infoHash)));
+        var combined = Fingerprint(statusHash, infoHash);
         var inputRef =
             $"{statusName ?? Path.GetFileName(statusPath)} (sha256 {statusHash[..12]}) + " +
             $"{infoName ?? Path.GetFileName(infoPath)} (sha256 {infoHash[..12]})";
         return Read(statusBytes, infoBytes, inputRef, combined);
+    }
+
+    /// <summary>Huella de una instantánea: la de sus dos documentos, en este orden.</summary>
+    public static string Fingerprint(byte[] statusJson, byte[] infoJson) => Fingerprint(
+        Convert.ToHexStringLower(SHA256.HashData(statusJson)), Convert.ToHexStringLower(SHA256.HashData(infoJson)));
+
+    private static string Fingerprint(string statusHash, string infoHash) =>
+        Convert.ToHexStringLower(SHA256.HashData(System.Text.Encoding.ASCII.GetBytes(statusHash + infoHash)));
+
+    /// <summary>De cuándo es la instantánea: el <c>last_updated</c> del documento de estado.</summary>
+    /// <exception cref="InvalidDataException">Si no tiene la forma del feed.</exception>
+    public static DateTimeOffset SnapshotAt(ReadOnlyMemory<byte> statusJson)
+    {
+        using var status = Parse(statusJson, "estado");
+        return LastUpdated(status.RootElement, "estado");
     }
 
     /// <summary>Traduce los dos documentos al contrato normalizado.</summary>

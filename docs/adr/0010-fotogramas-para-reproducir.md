@@ -1,6 +1,6 @@
 # 0010. Fotogramas para reproducir
 
-Fecha: 2026-10-06. Estado: aceptada.
+Fecha: 2026-10-06. Estado: sustituida por la ADR 0016 (2026-12-22).
 
 ## Contexto
 

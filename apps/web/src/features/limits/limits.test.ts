@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { StationState, TimelinePoint } from '../../api/client';
+import type { StationState } from '../../api/client';
 import { stationFixture } from '../../test/fixtures';
 import {
-  gapText,
   listDays,
   periodText,
   silenceLabel,
@@ -93,50 +92,5 @@ describe('periodo importado', () => {
     expect(listDays(['2026-05-06', '2026-08-26', '2026-08-27'])).toBe(
       '6 de mayo y 26 y 27 de agosto',
     );
-  });
-});
-
-describe('huecos de un día', () => {
-  /** Un día de mayo cada 5 minutos desde las 00:00 de Barcelona (22:00 UTC del día anterior). */
-  function day(withData: (localMinute: number) => number): TimelinePoint[] {
-    const start = Date.parse('2026-05-19T22:00:00Z');
-    return Array.from({ length: 288 }, (_, i) => ({
-      at: new Date(start + i * 300_000).toISOString(),
-      stationsKnown: 100,
-      stationsWithData: withData(i * 5),
-      stationsCounted: 0,
-      stationsEmpty: 0,
-      stationsFull: 0,
-      bikesAvailable: null,
-      docksAvailable: null,
-      stationsCountedEbikes: 0,
-      ebikesAvailable: null,
-    }));
-  }
-  const at = (h: number, m: number) => h * 60 + m;
-
-  it('sin huecos lo dice', () => {
-    expect(gapText(day(() => 99))).toMatch(
-      /^Todo el día con dato del 95\s% de las estaciones o más\.$/,
-    );
-  });
-
-  it('da las horas de los tramos con menos del 95 % de las estaciones', () => {
-    const points = day((m) => (m >= at(3, 10) && m <= at(4, 20) ? 80 : m === at(17, 40) ? 0 : 99));
-    expect(gapText(points)).toMatch(
-      /^Menos del 95\s% de las estaciones con dato de 03:10 a 04:20 y a las 17:40\.$/,
-    );
-  });
-
-  it('con muchos tramos, los tres primeros y cuántos más', () => {
-    const points = day((m) => ([at(1, 0), at(2, 0), at(3, 0), at(4, 0)].includes(m) ? 50 : 99));
-    expect(gapText(points)).toMatch(
-      /con dato a las 01:00, a las 02:00, a las 03:00 y 1 tramo más\.$/,
-    );
-  });
-
-  it('un día sin ningún dato, y sin puntos nada', () => {
-    expect(gapText(day(() => 0))).toBe('Sin datos en todo el día.');
-    expect(gapText([])).toBeNull();
   });
 });

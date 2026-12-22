@@ -30,7 +30,7 @@ export interface paths {
     };
     /**
      * Ingestas terminadas de una fuente: periodo cubierto, recuentos y rechazos por motivo
-     * @description Solo las que han terminado y dicen qué periodo cubren (un día del histórico), en orden de periodo. Las purgadas se conservan con la fecha de la purga. Repetir una importación no duplica: sale como repetidas.
+     * @description Solo las que han terminado y dicen qué periodo cubren (un día del histórico), en orden de periodo. Las purgadas se conservan con la fecha de la purga. Repetir una importación no duplica: sale como repetidas. Las instantáneas del feed en directo (una cada cinco minutos) se suman por día, con su número en `runs`.
      */
     get: operations['ListIngestions'];
     put?: never;
@@ -61,7 +61,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/sources/{id}/frames': {
+  '/api/sources/{id}/days': {
     parameters: {
       query?: never;
       header?: never;
@@ -69,10 +69,70 @@ export interface paths {
       cookie?: never;
     };
     /**
-     * Fotogramas: el estado de todas las estaciones en 12 pasos seguidos
-     * @description Cada paso aplica la misma regla que GET /api/stations?at=…. Con el paso de 5 min, una hora por petición: sirve para reproducir sin una petición por paso. Cada estación lleva `firstSeenAt` y `lastSeenAt`, como en GET /api/stations. Lleva ETag: con If-None-Match responde 304 mientras no entren ni salgan datos de la fuente.
+     * Los días importados de una fuente, con su forma: la red hora a hora
+     * @description Por cada día importado y cada hora de Barcelona, la media de sus pasos de 5 minutos: estaciones vacías, llenas y con dato, y bicis ancladas. Sirve para elegir un día de un vistazo. Lleva ETag, como los demás recursos del histórico.
      */
-    get: operations['GetFrames'];
+    get: operations['ListDays'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/sources/{id}/days/{day}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Un día entero: el estado de todas las estaciones cada 5 minutos
+     * @description Cada paso aplica la misma regla que GET /api/stations?at=…. Las series de cada estación son un carácter por paso, así que el día cabe en unos 160 KB con Brotli y moverse por él no vuelve a llamar a la API. Solo los días importados (`days` en GET /api/sources). Lleva ETag: con If-None-Match responde 304 mientras no entren ni salgan datos de la fuente.
+     */
+    get: operations['GetDay'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/sources/{id}/rhythm': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * El ritmo de la red: cómo estuvo cada estación a cada hora en los días importados
+     * @description Por estación, tipo de día (laborable o fin de semana) y hora de Barcelona: en cuántos pasos de 5 minutos estuvo operativa, vacía, con pocas bicis o llena, y su ocupación media. Es lo que pasó en los días importados, no una previsión. Lleva ETag, como los demás recursos del histórico.
+     */
+    get: operations['GetRhythm'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/sources/{id}/stations/{stationId}/nearby': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Una estación y las que tiene al lado: si hubo bici y sitio, día por día
+     * @description La estación pedida y las que estén a 400 m o menos en línea recta. De cada una, si cada 5 minutos de cada día se podía coger una bici y si se podía dejar, un carácter por paso. Son hechos de los días importados, no una previsión, y sirven para contar en cuántos días salió bien un trayecto a cualquier hora. Los días van separados en laborables (de lunes a viernes sin festivos de Barcelona) y el resto; como mucho, los 60 últimos. Lleva ETag, como los demás recursos del histórico.
+     */
+    get: operations['GetNearby'];
     put?: never;
     post?: never;
     delete?: never;
@@ -297,19 +357,46 @@ export interface components {
        */
       coveredShare: number;
     };
-    /** @description Un paso: las estaciones con versión vigente en ese instante y su estado. */
-    Frame: {
-      /** Format: date-time */
-      at: string;
-      states: components['schemas']['FrameState'][];
+    /** @description La red durante una hora de un día: la media de sus pasos de 5 minutos con dato. */
+    DayHour: {
+      /**
+       * Format: int32
+       * @description Hora de reloj de Barcelona, de 0 a 23 (en el cambio de octubre, las dos 02 juntas).
+       */
+      hour: number;
+      /**
+       * Format: int32
+       * @description Estaciones con dato.
+       */
+      withData: number;
+      /**
+       * Format: int32
+       * @description Estaciones sin bicis.
+       */
+      empty: number;
+      /**
+       * Format: int32
+       * @description Estaciones sin anclajes libres.
+       */
+      full: number;
+      /**
+       * Format: int32
+       * @description Bicis ancladas; nula si ninguna estación publica los dos recuentos.
+       */
+      bikes: null | number;
     };
-    /** @description Fotogramas seguidos de una fuente. */
-    FramesResponse: {
+    /** @description Un día entero de una fuente, en hora de Barcelona, en pasos de 5 minutos. */
+    DayResponse: {
       /** @description Fuente consultada, con su tipo. */
       source: components['schemas']['SourceRef'];
       /**
+       * Format: date
+       * @description El día, en el calendario de Barcelona.
+       */
+      day: string;
+      /**
        * Format: date-time
-       * @description Primer paso, alineado a la rejilla (UTC).
+       * @description Primer paso: las 00:00 de Barcelona, en UTC.
        */
       from: string;
       /**
@@ -319,28 +406,41 @@ export interface components {
       stepMinutes: number;
       /**
        * Format: int32
+       * @description Pasos del día: 288, o 276 y 300 en los de cambio de hora.
+       */
+      steps: number;
+      /**
+       * Format: int32
+       * @description Pasos que ya han pasado: todos, salvo que el día sea hoy.
+       */
+      elapsed: number;
+      /**
+       * Format: int32
        * @description Antigüedad máxima de una observación para contar como dato.
        */
       toleranceMinutes: number;
       /** @description Si había más estaciones que el máximo por respuesta. */
       truncated: boolean;
-      /** @description Atributos de las estaciones, una vez para todos los pasos. */
-      stations: components['schemas']['FrameStation'][];
-      /** @description Los pasos, en orden. */
-      frames: components['schemas']['Frame'][];
+      /** @description Las estaciones, por nombre, con su estado en cada paso. */
+      stations: components['schemas']['DayStation'][];
     };
-    /** @description Estado de una estación en un paso. */
-    FrameState: {
-      /**
-       * Format: int32
-       * @description Posición de la estación en `stations`.
-       */
-      station: number;
-      /** @description Estado en ese instante, con la misma regla que GET /api/stations. */
-      state: components['schemas']['StationState'];
+    /** @description Un día importado y su forma. Una hora sin ningún paso con dato no sale: no es un cero. */
+    DayShape: {
+      /** Format: date */
+      day: string;
+      hours: components['schemas']['DayHour'][];
     };
-    /** @description Atributos de una estación durante la ventana: una entrada por versión vigente en algún paso. */
-    FrameStation: {
+    /** @description Los días importados de una fuente, en orden. */
+    DaysResponse: {
+      source: components['schemas']['SourceRef'];
+      days: components['schemas']['DayShape'][];
+    };
+    /**
+     * @description Una estación durante el día: una entrada por versión de sus atributos vigente en algún paso, con
+     *     su estado en cada uno. Las series son un carácter por paso, así que miden lo mismo que
+     *     `steps` y el paso `i` es el carácter `i`.
+     */
+    DayStation: {
       /**
        * Format: int64
        * @description Identificador interno de la estación (el mismo en todas sus versiones).
@@ -392,6 +492,22 @@ export interface components {
        * @description Última publicación de la estación en lo importado (como en GET /api/stations).
        */
       lastSeenAt: string;
+      /**
+       * @description Estado en cada paso: `i` en servicio, `x` en servicio pero ni presta ni admite
+       *     devoluciones, `m` en mantenimiento, `c` cerrada, `p` prevista, `u` desconocido
+       *     según la fuente, `s` sin dato reciente (la última observación ha caducado), `n` ninguna
+       *     observación hasta ese paso y `-` esta versión no está vigente en ese paso.
+       */
+      states: string;
+      /**
+       * @description Bicis disponibles en cada paso, un dígito en base 62 (0-9, A-Z, a-z: «0» es cero y «Z», 35);
+       *     «_» si no hay cifra. Falta de dato no es cero.
+       */
+      bikes: string;
+      /** @description De ellas, las eléctricas, igual codificadas. */
+      ebikes: string;
+      /** @description Anclajes libres, igual codificados. */
+      docks: string;
     };
     /**
      * @description Frescura del dato en el instante consultado.
@@ -428,9 +544,14 @@ export interface components {
     IngestionItem: {
       /**
        * Format: int64
-       * @description Identificador de la ejecución.
+       * @description Identificador de la ejecución (de la última, si son varias).
        */
       id: number;
+      /**
+       * Format: int32
+       * @description Ejecuciones que resume: una, salvo en las instantáneas en directo, que se juntan por día.
+       */
+      runs: number;
       /**
        * Format: date-time
        * @description Cuándo empezó.
@@ -549,6 +670,97 @@ export interface components {
        */
       latitude: number;
     };
+    /** @description Una estación y las que tiene al lado, día por día: la materia prima de «Mi trayecto». */
+    NearbyResponse: {
+      /** @description Fuente consultada, con su tipo. */
+      source: components['schemas']['SourceRef'];
+      /** @description La estación pedida; es la primera de `stations`. */
+      sourceStationId: string;
+      /**
+       * Format: int32
+       * @description Hasta dónde se mira, en línea recta.
+       */
+      radiusMeters: number;
+      /** @description Qué días se cuentan. */
+      dayType: components['schemas']['TripDays'];
+      /** @description Los días contados, en orden: los últimos que haya completos de ese tipo. */
+      days: string[];
+      /**
+       * Format: int32
+       * @description Minutos entre pasos.
+       */
+      stepMinutes: number;
+      /**
+       * Format: int32
+       * @description Pasos de cada serie. El paso `i` es el reloj de Barcelona `i · stepMinutes` minutos después
+       *     de las 00:00; sigue dos horas más allá de la medianoche, para los trayectos que la cruzan.
+       */
+      steps: number;
+      /**
+       * Format: int32
+       * @description Antigüedad máxima de una observación para contar como dato.
+       */
+      toleranceMinutes: number;
+      /** @description La pedida y las que estén a menos del radio, de cerca a lejos. */
+      stations: components['schemas']['NearbyStation'][];
+    };
+    /**
+     * @description Una estación al alcance y lo que pasó en ella cada día. Las dos listas tienen una serie por día
+     *     de `days`, y cada serie, un carácter por paso.
+     */
+    NearbyStation: {
+      /**
+       * Format: int64
+       * @description Identificador interno de la estación.
+       */
+      id: number;
+      /** @description Identificador tal como lo publica la fuente. */
+      sourceStationId: string;
+      /** @description Nombre publicado por la fuente. */
+      name: string;
+      /** @description Dirección, si la fuente la publica. */
+      address: null | string;
+      /** @description Distrito, si la fuente lo publica. */
+      district: null | string;
+      /** @description Barrio, si la fuente lo publica. */
+      neighbourhood: null | string;
+      /**
+       * Format: double
+       * @description Longitud WGS84.
+       */
+      longitude: number;
+      /**
+       * Format: double
+       * @description Latitud WGS84.
+       */
+      latitude: number;
+      /**
+       * Format: int32
+       * @description Capacidad publicada; nula si la fuente no la da.
+       */
+      capacity: null | number;
+      /**
+       * Format: int32
+       * @description Metros en línea recta hasta la estación pedida.
+       */
+      distanceMeters: number;
+      /**
+       * Format: date-time
+       * @description Última publicación de la estación en lo importado.
+       */
+      lastSeenAt: string;
+      /**
+       * @description Si se podía coger una bici: `0` ninguna, `1` las había pero ninguna eléctrica, `2`
+       *     alguna eléctrica, `3` las había sin que la fuente diga si eran eléctricas, `x` la estación
+       *     no prestaba y `_` sin dato. Falta de dato no es cero, y cerrada no es vacía.
+       */
+      pickup: string[];
+      /**
+       * @description Si se podía dejar: `0` ningún anclaje libre, `1` alguno, `x` la estación no admitía
+       *     devoluciones y `_` sin dato.
+       */
+      dropoff: string[];
+    };
     ObservationPeriod: {
       /** Format: date-time */
       from: string;
@@ -608,6 +820,66 @@ export interface components {
        * @description Registros rechazados por ese motivo.
        */
       count: number;
+    };
+    /**
+     * @description Las 24 horas de reloj de una estación en un tipo de día: en cuántos pasos de 5 minutos de los
+     *     días importados estuvo en cada estado. Cada lista tiene 24 elementos, de las 00 a las 23.
+     */
+    RhythmHours: {
+      /** @description Pasos operativa y con recuento de bicis: sobre estos se calculan las proporciones. */
+      operating: number[];
+      /** @description De ellos, sin bicis. */
+      empty: number[];
+      /** @description De ellos, con pocas (de 1 a 3). */
+      few: number[];
+      /** @description De ellos, con bicis y sin anclajes libres. */
+      full: number[];
+      /**
+       * @description Ocupación media, en tanto por ciento: bicis entre bicis y anclajes libres. Nula en una hora sin
+       *     ningún paso con los dos recuentos: falta de dato no es cero.
+       */
+      fill: (null | number)[];
+    };
+    /** @description El ritmo de toda la red: cómo estuvo cada estación a cada hora en los días importados. */
+    RhythmResponse: {
+      /** @description Fuente consultada, con su tipo. */
+      source: components['schemas']['SourceRef'];
+      /**
+       * Format: int32
+       * @description Minutos entre los pasos que se cuentan.
+       */
+      stepMinutes: number;
+      /**
+       * Format: int32
+       * @description Antigüedad máxima de una observación para contar como dato.
+       */
+      toleranceMinutes: number;
+      /** @description Días laborables contados (de lunes a viernes; los festivos cuentan como laborables). */
+      weekdays: string[];
+      /** @description Sábados y domingos contados. */
+      weekendDays: string[];
+      /** @description Las estaciones con algún paso con dato, por nombre. */
+      stations: components['schemas']['RhythmStation'][];
+    };
+    /** @description Una estación con sus atributos más recientes y su ritmo en laborable y en fin de semana. */
+    RhythmStation: {
+      /** Format: int64 */
+      id: number;
+      sourceStationId: string;
+      name: string;
+      address: null | string;
+      district: null | string;
+      neighbourhood: null | string;
+      /** Format: double */
+      longitude: number;
+      /** Format: double */
+      latitude: number;
+      /** Format: int32 */
+      capacity: null | number;
+      /** Format: double */
+      altitude: null | number;
+      weekday: components['schemas']['RhythmHours'];
+      weekend: components['schemas']['RhythmHours'];
     };
     /** @enum {unknown} */
     SourceKind: 'observed' | 'synthetic';
@@ -891,6 +1163,11 @@ export interface components {
       /** @description Un punto por paso, de From a To. */
       points: components['schemas']['TimelinePoint'][];
     };
+    /**
+     * @description Los días en que se trabaja en Barcelona, o los demás (sábados, domingos y festivos).
+     * @enum {unknown}
+     */
+    TripDays: 'workday' | 'day_off';
   };
   responses: never;
   parameters: never;
@@ -1007,14 +1284,9 @@ export interface operations {
       };
     };
   };
-  GetFrames: {
+  ListDays: {
     parameters: {
-      query?: {
-        /** @description Primer paso, ISO 8601 con zona. Se alinea hacia atrás a la rejilla del paso. */
-        from?: string;
-        /** @description Paso en minutos: 5, 10, 15, 30 o 60. Por defecto, 5. */
-        step?: number;
-      };
+      query?: never;
       header?: never;
       path: {
         /** @description Identificador de la fuente. */
@@ -1030,7 +1302,149 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['FramesResponse'];
+          'application/json': components['schemas']['DaysResponse'];
+        };
+      };
+      /** @description Not Modified */
+      304: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetDay: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Identificador de la fuente. */
+        id: string;
+        /** @description El día, en el calendario de Barcelona (AAAA-MM-DD). */
+        day: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DayResponse'];
+        };
+      };
+      /** @description Not Modified */
+      304: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetRhythm: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Identificador de la fuente. */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RhythmResponse'];
+        };
+      };
+      /** @description Not Modified */
+      304: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetNearby: {
+    parameters: {
+      query?: {
+        /** @description Qué días contar: `workday` (por defecto) o `day_off`, los sábados, domingos y festivos. */
+        days?: string;
+      };
+      header?: never;
+      path: {
+        /** @description Identificador de la fuente. */
+        id: string;
+        /** @description Identificador de la estación en la fuente. */
+        stationId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['NearbyResponse'];
         };
       };
       /** @description Not Modified */
@@ -1051,6 +1465,15 @@ export interface operations {
       };
       /** @description Not Found */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
         headers: {
           [name: string]: unknown;
         };

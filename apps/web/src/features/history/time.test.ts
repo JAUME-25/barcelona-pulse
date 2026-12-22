@@ -6,7 +6,6 @@ import {
   localClock,
   localMidnight,
   localParts,
-  weekDates,
   weekStart,
 } from './time';
 
@@ -24,7 +23,7 @@ describe('días de Barcelona', () => {
     expect(hoursIn('2026-08-20')).toBe(24);
   });
 
-  it('se reproducen los últimos siete días del periodo', () => {
+  it('los últimos días de un periodo', () => {
     // Una estación que no informa desde 2025 estira el periodo: cuentan los últimos días.
     expect(lastLocalDays('2025-06-12T08:54:16+00:00', '2026-08-23T21:55:00+00:00', 7)).toEqual([
       '2026-08-17',
@@ -45,15 +44,6 @@ describe('días de Barcelona', () => {
     expect(weekStart('2026-08-17')).toBe('2026-08-17'); // lunes
     expect(weekStart('2026-08-23')).toBe('2026-08-17'); // domingo
     expect(weekStart('2026-03-01')).toBe('2026-02-23'); // cruza de mes
-    expect(weekDates('2026-08-17')).toEqual([
-      '2026-08-17',
-      '2026-08-18',
-      '2026-08-19',
-      '2026-08-20',
-      '2026-08-21',
-      '2026-08-22',
-      '2026-08-23',
-    ]);
   });
 
   it('la fecha lleva el año y la hora es la de Barcelona', () => {

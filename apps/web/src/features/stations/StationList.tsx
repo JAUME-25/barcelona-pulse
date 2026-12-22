@@ -10,7 +10,8 @@ import {
 } from './availability';
 import { distanceLabel, distanceMeters } from './distance';
 import { stationName } from './names';
-import { OctagonGlyph } from './OctagonGlyph';
+import { ColumnGlyph } from './ColumnGlyph';
+import './StationList.css';
 
 /**
  * La primera cifra de cada fila: todas las bicis, las eléctricas o los anclajes libres; la otra
@@ -97,7 +98,7 @@ const StationRow = memo(function StationRow({
           onSelect(id);
         }}
       >
-        <OctagonGlyph category={category} size={22} />
+        <ColumnGlyph category={category} />
         <span className="station-list__text">
           {/* Nombres propios en catalán, tal como los publica la fuente: no se traducen (y el
               detector de idioma del navegador no debe tomarlos por el idioma de la página). */}
@@ -107,10 +108,12 @@ const StationRow = memo(function StationRow({
           <span className="station-list__summary">
             {summaryText}
             {place !== null && (
-              <span className="station-list__place" lang="ca" translate="no">
-                {' '}
-                · {place}
-              </span>
+              <>
+                {', '}
+                <span className="station-list__place" lang="ca" translate="no">
+                  {place}
+                </span>
+              </>
             )}
             {bikes !== null && (
               <span className="visually-hidden">
@@ -164,11 +167,11 @@ export function StationList({
         const category = availabilityOf(station.state);
         // Sin dato o fuera de servicio no se enseñan cifras: se leerían como disponibles.
         const known = category !== 'unknown' && category !== 'outOfService';
-        // Con un punto de referencia, la distancia abre la línea del estado: «240 m · Con bicis».
+        // Con un punto de referencia, la distancia abre la línea del estado: «240 m, con bicis».
         const summaryText =
           distanceFrom === null
             ? summary(station, at)
-            : `${distanceLabel(distanceMeters(distanceFrom, station))} · ${summary(station, at)}`;
+            : `${distanceLabel(distanceMeters(distanceFrom, station))}, ${summary(station, at).toLowerCase()}`;
         return (
           <StationRow
             key={station.id}

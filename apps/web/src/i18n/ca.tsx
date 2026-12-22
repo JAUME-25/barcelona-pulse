@@ -10,6 +10,7 @@ import {
   formatDayMonth,
   formatLocalDate,
   formatLocalDayMonth,
+  formatShortDay,
   formatTime,
   joinList,
   monthName,
@@ -18,7 +19,7 @@ import {
   sameLocalYear,
   yearsOf,
 } from './intl';
-import type { AvailabilityKey, GapInput, NoEffectInput, Origin } from './types';
+import type { AvailabilityKey, NoEffectInput, Origin } from './types';
 
 // Català. Mateixa forma que el castellà (Messages): TypeScript avisa si hi falta o hi sobra res.
 
@@ -74,6 +75,14 @@ function runText([first, last]: [string, string], withYear: boolean): string {
   return `del ${String(a.d)} ${ofMonth(a.m)} del ${a.y} al ${String(b.d)} ${ofMonth(b.m)} del ${b.y}`;
 }
 
+/** Minuts en paraules: «35 min», «1 h 40 min». */
+function spell(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  const rest = Math.round(minutes % 60);
+  if (hours === 0) return `${String(rest)} min`;
+  return rest === 0 ? `${String(hours)} h` : `${String(hours)} h ${String(rest)} min`;
+}
+
 const AVAILABILITY_LABEL: Record<AvailabilityKey, string> = {
   available: 'Amb bicis',
   few: 'Poques bicis',
@@ -94,26 +103,294 @@ const COVERAGE_ASSUMPTIONS = [
   'Les geometries se simplifiquen 1 m per dibuixar-les; les superfícies es calculen sense simplificar.',
 ];
 
+/** «la 1:00», «les 8:00» */
+const theClock = (clock: string) => `${clock.startsWith('1:') ? 'la' : 'les'} ${clock}`;
+
 export const ca: Messages = {
   languages: { label: 'Idioma' },
-  brand: { tagline: 'Estacions de Bicing al mapa' },
-  modes: {
-    label: 'Mode',
-    explore: 'Explorar',
-    replay: 'Reproduir',
-    experiment: 'Experimentar',
-    balance: 'Balanç',
-    hint: {
-      explore: 'Com estava cada estació en un moment',
-      replay: 'Veure com va canviar la xarxa al llarg d’un dia',
-      experiment: 'Afegir, moure o treure estacions i comparar la cobertura',
-      balance: 'On s’acumulen i on es buiden les bicis entre dues hores',
+  lens: {
+    label: 'Vistes',
+    state: { name: 'Estat', hint: 'Què hi havia a cada estació a cada hora' },
+    change: { name: 'Canvis', hint: 'On s’acumulen i on es buiden les bicis entre dues hores' },
+    rhythm: { name: 'Ritmes', hint: 'Com és un dia típic, amb tots els dies importats' },
+    coverage: {
+      name: 'Cobertura',
+      hint: 'Quina part de la ciutat té una estació a prop, i què passa si canvies la xarxa',
     },
+  },
+
+  trip: {
+    name: 'El meu trajecte',
+    lead: 'Hi haurà bici, i lloc on deixar-la?',
+    example: 'És un exemple. Toca el que està subratllat i posa el teu trajecte.',
+    putMine: 'Posar el meu',
+    back: 'Veure la tornada',
+    sentence: {
+      from: 'Vaig de',
+      to: 'a',
+      days: 'els',
+      time: (hour) => (hour === 1 ? 'a la' : 'a les'),
+      bike: 'amb',
+      pick: 'tria estació',
+    },
+    kinds: { workday: 'feiners', dayOff: 'caps de setmana i festius' },
+    bikes: { any: 'qualsevol bici', electric: 'una elèctrica' },
+    labels: {
+      from: 'On agafes la bici',
+      to: 'On la deixes',
+      days: 'Quins dies',
+      time: 'Hora de sortida',
+      bike: 'Quina bici',
+    },
+    loading: 'Comptant els dies…',
+    failed: 'No s’han pogut comptar els dies.',
+    missing: 'Aquesta estació no és a les dades. Tria’n una altra.',
+    choose: 'Tria on agafes la bici i on la deixes, i et dic quants dies va anar bé.',
+    noData: 'A aquesta hora no hi ha dades per saber-ho. Prova’n una altra.',
+    result: 'Quants dies va anar bé',
+    usual: (known) => `de ${count(known, 'dia', 'dies')} va anar bé amb les de sempre`,
+    other: (known, changed) =>
+      `de ${String(known)} ${
+        changed === 'both'
+          ? 'amb aquestes dues'
+          : changed === 'from'
+            ? 'si l’agafes en una altra'
+            : 'si la deixes en una altra'
+      }`,
+    keepUsual: 'Amb les de sempre ja vas bé.',
+    noBetter: 'A prop no n’hi ha cap que ho millori. Prova de sortir a una altra hora.',
+    why: (n) => {
+      const bike = `no quedava cap ${n.electric ? 'elèctrica' : 'bici'} en sortir`;
+      const dock = 'no hi havia lloc en arribar';
+      const shut = 'l’estació no funcionava';
+      if (n.failed === 0) return 'No va fallar cap dia.';
+      if (Math.max(n.noBike, n.noDock, n.closed) === n.failed) {
+        const when = n.failed === 1 ? 'El dia' : `Els ${String(n.failed)} dies`;
+        return `${when} que va fallar, ${n.noBike > 0 ? bike : n.noDock > 0 ? dock : shut}.`;
+      }
+      const parts = [
+        ...(n.noBike > 0 ? [`en ${String(n.noBike)} ${bike}`] : []),
+        ...(n.noDock > 0 ? [`en ${String(n.noDock)} ${dock}`] : []),
+        ...(n.closed > 0 ? [`en ${String(n.closed)} ${shut}`] : []),
+      ];
+      return `Dels ${String(n.failed)} dies que va fallar, ${list(parts)}.`;
+    },
+    unknownDays: (n) =>
+      n === 1
+        ? 'Un altre dia no té dades i no compta.'
+        : `Uns altres ${String(n)} dies no tenen dades i no compten.`,
+    pickup: 'Agafa-la a',
+    dropoff: 'Deixa-la a',
+    sameAsUsual: 'la de sempre',
+    away: (distance) => `a ${distance} de la teva, en línia recta`,
+    outOf: (ok, known) => `${String(ok)} de ${String(known)}`,
+    withBike: 'dies amb bici',
+    withEbike: 'dies amb elèctrica',
+    withDock: 'dies amb lloc',
+    yours: (ok) => `la teva, ${String(ok)}`,
+    gone: 'La font ja no publica la teva.',
+    arrive: (clock, minutes) =>
+      `Hi arribes a ${theClock(clock)}, comptant ${String(minutes)} min en bici.`,
+    shorter: 'Comptar 5 minuts menys',
+    longer: 'Comptar 5 minuts més',
+    around: (n) =>
+      n === 1 ? 'Veure l’altra que hi ha a prop' : `Veure les ${String(n)} que hi ha a prop`,
+    alone: 'No n’hi ha cap altra a menys de 400 m.',
+    recommended: 'recomanada',
+    own: 'la teva',
+    pinBest: 'millor aquesta',
+    pinOther: 'aquesta altra',
+    pinStart: 'Sortida',
+    pinEnd: 'Arribada',
+    adopt: 'Quedar-me amb aquestes',
+    reset: 'Tornar a la recomanada',
+    leave: {
+      fine: (clock) => `Amb les de sempre, a ${theClock(clock)} ja vas bé`,
+      before: (clock) => `Amb les de sempre, surt a ${theClock(clock)} com a molt tard`,
+      after: (clock) => `Amb les de sempre, millor a partir de ${theClock(clock)}`,
+      at: (clock) => `Amb les de sempre, millor a ${theClock(clock)}`,
+      none: 'Amb les de sempre, sortir una hora abans o després no ho arregla',
+      unknown: 'A quina hora sortir',
+      note: 'Cada barra, una sortida cada 5 minuts. Arrossega per provar una altra hora.',
+      usual: 'les de sempre',
+      other: 'aquestes altres',
+      slider: 'Hora de sortida',
+      value: (clock, usual, other) =>
+        `${clock}: ${usual} dies amb les de sempre${other === null ? '' : `, ${other} amb les altres`}`,
+    },
+    days: {
+      /** Un día con datos que no es de los que se cuentan. */
+      notCounted: { workday: 'festa', dayOff: 'feiner' },
+      open: 'Dia per dia',
+      usual: 'Amb les de sempre',
+      other: 'Amb les altres',
+      outcome: {
+        ok: 'Va anar bé',
+        noBike: 'Sense bici en sortir',
+        noDock: 'Sense lloc en arribar',
+        closed: 'Estació tancada',
+        unknown: 'Sense dades',
+      },
+    },
+    basis: (n, kind, first, last) =>
+      `El que va passar en ${count(n, kind === 'workday' ? 'feiner' : 'dia de festa', kind === 'workday' ? 'feiners' : 'dies de festa')}, ${runText([first, last], true)}. No és una previsió: demà pot anar d’una altra manera.`,
+    season: 'Quins dies es compten',
+    seasonDays: (month, n) => `${month}, ${count(n, 'dia', 'dies')}`,
+    demo: 'Dades inventades: és la demo.',
+    stored: 'El teu trajecte es desa només en aquest navegador.',
+    forget: 'Oblidar-lo',
+    explore: 'Explorar la ciutat',
+    exploreText:
+      'Tota la xarxa en una maqueta: què hi havia a cada estació a cada hora, on es buida i on s’omple la ciutat en un dia, i quina part té una estació a prop.',
+    map: { label: 'Què es veu al mapa', from: 'Sortida', to: 'Arribada', whole: 'Tot' },
+    picker: {
+      from: 'On agafes la bici?',
+      to: 'On la deixes?',
+      search: 'Nom, carrer o barri',
+      near: 'Les més a prop meu',
+      none: 'Cap estació no coincideix.',
+      more: 'Escriu alguna cosa més per acotar.',
+      close: 'Tancar',
+      loading: 'Carregant estacions…',
+      rough: (error) => `La teva ubicació és aproximada: pot fallar per ${error}.`,
+      outside: 'Ets fora de Barcelona: cerca-la pel nom.',
+    },
+  },
+
+  headline: {
+    demo: 'Dades inventades: és la demo',
+    recent: 'L’últim que ha publicat la font',
+    past: 'Dades de l’arxiu, no d’ara',
+    noData: 'Cap estació té dada en aquest moment.',
+    state: (empty, full, bikes) => {
+      const none =
+        empty === 0
+          ? 'Cap estació sense bicis'
+          : `${count(empty, 'estació', 'estacions')} sense ni una bici`;
+      const packed = full === 0 ? 'cap de plena' : `${String(full)} sense lloc per deixar-la`;
+      return `${none} i ${packed}.${bikes === null ? '' : ` Hi ha ${bikes} bicis ancorades.`}`;
+    },
+  },
+
+  story: {
+    open: 'El dia en un minut',
+    previous: 'Escena anterior',
+    next: 'Escena següent',
+    pause: 'Aturar el relat',
+    resume: 'Continuar el relat',
+    close: 'Tancar el relat',
+    explore: 'Explorar el mapa',
+    progress: (scene, total) => `Escena ${String(scene)} de ${String(total)}`,
+    scene: (s) => {
+      switch (s.kind) {
+        case 'night':
+          return {
+            title: 'De matinada, gairebé totes al seu lloc',
+            body: `${s.bikes} bicis ancorades, el màxim de la nit. Tot i així, ${count(s.empty, 'estació no en té', 'estacions no en tenen')} cap.`,
+          };
+        case 'uphill':
+          return {
+            title: 'La part alta es buida',
+            body: `${count(s.empty, 'estació', 'estacions')} sense bicis, el màxim del matí. El ${s.above} és per sobre de ${String(s.altitude)} metres d’altitud, la meitat alta de la xarxa.`,
+          };
+        case 'downhill':
+          return {
+            title: 'I a baix no queda lloc',
+            body: `${count(s.full, 'estació', 'estacions')} sense cap ancoratge lliure. El ${s.below} és per sota d’aquests ${String(s.altitude)} metres.`,
+          };
+        case 'swing':
+          return {
+            title: `${s.name}: de ${String(s.first)} a ${String(s.last)} bicis`,
+            body: `A ${theHour(s.firstAt)} tenia ${count(s.first, 'bici', 'bicis')} i a ${theHour(s.lastAt)}, ${String(s.last)}. És l’estació que més va canviar en tot el dia.`,
+          };
+        case 'street':
+          return {
+            title: `Falten ${s.missing} bicis`,
+            body: `En queden ${s.bikes} d’ancorades. Les altres han sortit des de ${theHour(s.reference)} cap al carrer, al taller o a un camió: les dades no diuen on.`,
+          };
+        case 'balance':
+          return {
+            title: 'En acabar el dia, el pendent es nota',
+            body: `Les estacions per sobre de ${String(s.altitude)} metres tenen ${String(-s.high)} bicis menys que de matinada; les més baixes, ${s.low < 0 ? `${String(-s.low)} menys` : `${String(s.low)} més`}.`,
+          };
+      }
+    },
+  },
+
+  deck: { open: 'Obrir el tauler', close: 'Recollir el tauler' },
+
+  day: {
+    label: 'Hora i dia',
+    slider: 'Hora del dia',
+    sliderFrom: 'Des de',
+    sliderTo: 'Fins a',
+    emptyShort: 'sense bicis',
+    fullShort: 'plenes',
+    noData: 'Sense dades',
+    loading: 'Carregant el dia…',
+    value: (clock, empty, full) =>
+      `${clock}. ${String(empty)} sense bicis, ${String(full)} plenes.`,
+    previousDay: 'Dia anterior',
+    nextDay: 'Dia següent',
+    pickDay: 'Triar dia',
+    shortDay: (day) => formatShortDay(day),
+    pickDayLead: (n) =>
+      n === 1
+        ? 'Només hi ha un dia importat.'
+        : `${String(n)} dies importats. Cada dibuix és la forma d’aquell dia: a dalt, estacions sense bicis; a baix, plenes.`,
+    play: 'Posar el dia en marxa',
+    pause: 'Aturar',
+    speed: (n) => `Velocitat: ${String(n)} minuts per segon. Prem per canviar-la.`,
+    speedShort: (n) => `${String(n)} min/s`,
+  },
+
+  network: {
+    goalLabel: 'Què busques?',
+    goals: { all: 'Tot', bike: 'Una bici', ebike: 'Una elèctrica', park: 'Aparcar' },
+    heightIs: {
+      bikes: 'L’alçada de cada columna són les bicis que hi ha.',
+      ebikes: 'L’alçada de cada columna són les elèctriques que hi ha.',
+      docks: 'L’alçada de cada columna són els ancoratges lliures.',
+    },
+    clear: 'Treure els filtres',
+  },
+
+  rhythm: {
+    loading: 'Carregant els ritmes…',
+    failed: 'No s’han pogut carregar els ritmes.',
+    kindLabel: 'Tipus de dia',
+    typical: { weekday: 'Un dia feiner qualsevol', weekend: 'Un dissabte o un diumenge' },
+    typicalShort: { weekday: 'Feiner típic', weekend: 'Cap de setmana típic' },
+    bigHour: (hour) => `${String(hour)}–${String(hour + 1)} h`,
+    now: (empty, full) => `El ${empty} de les estacions és sense bicis i el ${full}, plena.`,
+    basis: (days, period) =>
+      `Mitjana de ${count(days, 'dia', 'dies')}, ${period}. És el que va passar, no una previsió.`,
+    tip: (empty, full) => `Sense bicis el ${empty} del temps, plena el ${full}`,
+    noData: 'Sense dades a aquesta hora',
+    keyEmpty: 'Sol ser sense bicis',
+    keyFull: 'Sol ser plena',
+    keyNote: 'Al mapa, com més alta, més dies va passar a aquesta hora.',
+    footprintTitle: 'L’empremta de la ciutat',
+    footprintNote: (sorted) =>
+      `Cada línia és una estació${sorted ? ', de la més alta a la més baixa sobre el mar' : ''}. D’esquerra a dreta, les 24 hores.`,
+    footprintLabel: (n, sorted) =>
+      `Ocupació mitjana de ${String(n)} estacions per hora${sorted ? ', ordenades per altitud' : ''}. Les dades de cadascuna són a la seva fitxa.`,
+    metres: (metres) => `${String(metres)} m`,
+    fillAt: (hour, fill) =>
+      `A ${hour === 1 ? 'la' : 'les'} ${String(hour)} h, al ${String(fill)} % de bicis`,
+    scaleEmpty: 'buida',
+    scaleFull: 'plena',
+    rankings: {
+      empty: 'Més temps sense bicis',
+      full: 'Més temps plenes',
+      swing: 'Les que més canvien en un dia',
+    },
+    points: (n) => `${String(n)} punts`,
+    sparkNote: 'El dibuix és l’ocupació mitjana al llarg del dia.',
   },
 
   balance: {
     title: 'Balanç entre dues hores',
-    day: 'Dia',
     from: 'De',
     to: 'a',
     hint: (from: string, to: string) =>
@@ -121,7 +398,7 @@ export const ca: Messages = {
     gained: (stations: number) => `bicis més, a ${count(stations, 'estació', 'estacions')}`,
     lost: (stations: number) => `bicis menys, a ${count(stations, 'estació', 'estacions')}`,
     rest: (same: number, nodata: number, known: number, before: number, after: number) =>
-      `${String(same)} igual · ${String(nodata)} sense dada en algun dels dos moments · a les ${String(known)} amb dada en tots dos, de ${String(before)} a ${String(after)} bicis ancorades.`,
+      `${String(same)} igual, ${String(nodata)} sense dada en algun dels dos moments; a les ${String(known)} amb dada en tots dos, de ${String(before)} a ${String(after)} bicis ancorades.`,
     story: (gainers: readonly string[], losers: readonly string[]) => {
       const win =
         gainers.length === 0 ? 'Cap districte guanya bicis' : `Guanyen bicis ${list(gainers)}`;
@@ -136,23 +413,17 @@ export const ca: Messages = {
       high: (min: number) => `Més de ${String(min)} m`,
     },
     altitudeNote: 'Tres grups amb el mateix nombre d’estacions, per la seva altitud publicada.',
-    perStation: (value: string) => `${value} per estació`,
-    districtMeta: (stations: number, net: string) => `${String(stations)} est. · ${net} bicis`,
+    perStation: 'Bicis de més o de menys, de mitjana, a cada estació.',
+    net: (value: string) => `${value} bicis`,
     topGain: 'Les que més s’omplen',
     topLoss: 'Les que més es buiden',
     place: (before: number, after: number, capacity: number | null) =>
-      `${String(before)} → ${String(after)}${capacity === null ? '' : ` de ${String(capacity)}`}`,
+      `de ${String(before)} a ${String(after)}${capacity === null ? '' : `, de ${String(capacity)}`}`,
     unit: 'bicis',
-    loading: 'Calculant el balanç…',
-    failed: 'No s’ha pogut carregar el moment de partida.',
     none: 'Cap estació té dada en tots dos moments.',
+    tip: (delta) => `${delta} bicis`,
     key: {
-      title: (from: string, to: string) => `Balanç de ${from} a ${to}`,
-      gain: 'Guanyen bicis',
-      loss: 'Perden bicis',
-      same: 'Igual',
       nodata: 'Sense dada en un dels dos moments',
-      hint: 'La mida diu quantes bicis canvien. A escala de carrer, el nombre: «+39» o «−23».',
     },
   },
 
@@ -173,12 +444,14 @@ export const ca: Messages = {
     degraded: 'Una part del mapa base no s’ha carregat.',
     lost: 'El mapa s’ha aturat un moment. Torna tan bon punt el navegador ho permeti.',
     region: 'Mapa d’estacions',
-    pitch: 'Vista 3D',
     zoomIn: 'Apropar',
     zoomOut: 'Allunyar',
-    resetBearing: 'Orientar al nord',
     attribution: 'Mostrar les atribucions',
     title: 'Mapa',
+    controls: 'Controls del mapa',
+    topView: 'Veure en pla',
+    relief: 'Veure en relleu',
+    wholeCity: 'Veure tota la ciutat',
   },
 
   app: {
@@ -217,7 +490,6 @@ export const ca: Messages = {
     locationUnavailable: 'El navegador no ha pogut saber on ets.',
     locationTimeout: 'El navegador ha trigat massa a saber on ets. Torna-ho a provar.',
     locationUnsupported: 'Aquest navegador no dona la ubicació.',
-    listTitle: 'Estacions',
     onlyOnMap: 'Només les del mapa',
     noneOnMap: 'Cap estació a la part del mapa que es veu. Mou el mapa o allunya’l.',
     wholeList: 'Veure tota la llista',
@@ -240,23 +512,8 @@ export const ca: Messages = {
   },
 
   source: {
-    timeZone: 'hora de Barcelona',
-    demoBadge: 'Demo',
     demoLead: 'Dades inventades per provar l’aplicació. No és la disponibilitat real de Bicing.',
-    shownMoment: 'Moment mostrat',
-    changeMoment: 'Canviar el moment',
-    changeMomentHint: 'Triar un altre dia i una altra hora',
-    thisHour: 'A aquesta hora',
-    thisHourHint: 'El dia importat més semblant a avui, a l’hora d’ara',
-    more: 'Més',
-    less: 'Menys',
-    realBadge: 'Dades reals',
-    past: 'És un moment del passat, no l’estat actual.',
-    historical: (months) => `Dades històriques · ${months}. No és l’estat actual.`,
-    noObservations: 'Sense observacions en aquest moment.',
-    lastObservation: 'Última observació',
     license: (license) => `Llicència ${license}.`,
-    dataset: 'Veure el conjunt de dades',
     limits: 'Què mostra i què no',
     share: 'Copiar l’enllaç',
     shared: 'Enllaç copiat.',
@@ -307,33 +564,15 @@ export const ca: Messages = {
       bike_types_mismatch: 'Mecàniques i elèctriques no sumen el total publicat.',
     },
     legend: 'Què vol dir cada marcador',
-    legendHelp: 'Prem una categoria per amagar-la o mostrar-la.',
-    numberLabel: 'Número al mapa i a la llista',
-    numberBikes: 'Bicis',
-    numberEbikes: 'Elèctriques',
-    numberEbikesHelp:
-      'Quantes elèctriques hi ha a cada estació. Les que no en tenen cap s’atenuen; el color continua dient si hi ha bicis.',
-    numberDocks: 'Ancoratges',
-    numberDocksHelp:
-      'Quants ancoratges lliures hi ha a cada estació. Les plenes s’atenuen; el color continua dient si hi ha bicis.',
-    presetsLabel: 'Dreceres',
-    presets: { bike: 'Vull una bici', park: 'Vull aparcar' },
-    mapKey: 'També al mapa',
-    bikeLane: 'Carril bici (OSM, no tots)',
-    transit: 'Metro, tren i tramvia',
-    me: 'La teva ubicació',
   },
 
   districts: {
     title: 'Per districte',
-    label: 'Districte',
-    all: 'Tots els districtes',
     none: 'Sense districte',
-    stations: 'Estacions',
-    empty: 'Sense bicis',
-    full: 'Plenes',
-    unknown: 'Sense dada',
     note: 'Sense dada va a part: no compta com a sense bicis ni com a plena.',
+    noneKnown: 'Sense dades en aquest moment',
+    figures: (empty, full, stations) =>
+      `${String(empty)} sense bicis i ${String(full)} ${full === 1 ? 'plena' : 'plenes'}, de ${String(stations)}`,
   },
 
   list: {
@@ -386,11 +625,6 @@ export const ca: Messages = {
       </>
     ),
     docks: (n) => count(n, 'ancoratge', 'ancoratges'),
-    bikes: (n) => count(n, 'bici', 'bicis'),
-    and: 'i',
-    bikeSplit: (mechanical, electric) =>
-      `${String(mechanical)} mecàniques i ${String(electric)} elèctriques`,
-    noSplit: 'Sense desglossament per tipus',
     observedAt: ({ time, day, clock }) => (
       <>
         Dada de {clock.startsWith('01:') ? 'la' : 'les'} {time} del {day}
@@ -398,29 +632,23 @@ export const ca: Messages = {
     ),
     bikesAvailable: 'Bicis disponibles',
     docksFree: 'Ancoratges lliures',
-    capacityOf: (capacity) => `de ${String(capacity)} de capacitat`,
     outOfService:
       'L’estació no està operativa. Les xifres són les que publica, però potser no s’hi poden agafar ni tornar bicis.',
     notRenting: 'En aquest moment l’estació no permet agafar bicis, encara que en tingui.',
     notReturning:
       'En aquest moment l’estació no admet devolucions, encara que tingui ancoratges lliures.',
-    unavailable: 'No disponibles',
     capacity: 'Capacitat publicada',
     notPublished: 'No publicada',
     altitude: 'Altitud',
     metres: (metres: number) => `${String(Math.round(metres))} m`,
     nearby: 'Properes',
     nearbyNote: 'Les més properes, en línia recta (no a peu), amb el seu estat en aquest moment.',
-    last: 'Última observació',
-    none: 'Cap',
     source: 'Font',
     demoSource: 'Demo amb dades inventades',
-    id: (id) => ` (identificador ${id})`,
     changes: (n) => `Canvis d’aquesta estació (${String(n)})`,
     knownSince: (since) => `Vista per primer cop el ${since}.`,
     noChanges: (since) =>
       `Sense canvis de nom, lloc ni capacitat als dies importats; vista per primer cop el ${since}.`,
-    changesLoading: 'Buscant canvis de l’estació…',
     changesFailed: 'No s’han pogut carregar els canvis de l’estació.',
     changeCapacity: (from, to) =>
       `capacitat de ${from === null ? 'no publicada' : String(from)} a ${to === null ? 'no publicada' : String(to)} ancoratges`,
@@ -434,69 +662,40 @@ export const ca: Messages = {
     removed: 'Baixa',
     addedValue: (at, absentOn, gap) =>
       gap
-        ? `${formatDay(at)} · ${elDia(formatLocalDayMonth(absentOn))}, darrer dia importat abans, no era a la llista de la font`
-        : `${formatDateTime(at)} · ${elDia(formatLocalDayMonth(absentOn))} no era a la llista de la font`,
+        ? `${formatDay(at)} (${elDia(formatLocalDayMonth(absentOn))}, darrer dia importat abans, no era a la llista de la font)`
+        : `${formatDateTime(at)} (${elDia(formatLocalDayMonth(absentOn))} no era a la llista de la font)`,
     removedValue: (lastDay, absentFrom, gap) =>
       gap
-        ? `${formatLocalDate(lastDay)} · ${elDia(formatLocalDayMonth(absentFrom))}, següent dia importat, ja no era a la llista de la font`
-        : `${formatLocalDate(lastDay)} · ${elDia(formatLocalDayMonth(absentFrom))} ja no era a la llista de la font`,
+        ? `${formatLocalDate(lastDay)} (${elDia(formatLocalDayMonth(absentFrom))}, següent dia importat, ja no era a la llista de la font)`
+        : `${formatLocalDate(lastDay)} (${elDia(formatLocalDayMonth(absentFrom))} ja no era a la llista de la font)`,
     notYetListed: (at) =>
       `La font encara no publicava aquesta estació: la va llistar per primer cop el ${formatDateTime(at)}.`,
     noLongerListed: (absentFrom) =>
       `La font va deixar de publicar aquesta estació: ${elDia(formatLocalDate(absentFrom))} ja no era a la seva llista.`,
-  },
-
-  replay: {
-    deck: 'Reproduir un dia',
-    slider: 'Moment del dia',
-    empty: 'Sense bicis',
-    full: 'Plenes',
-    scale: (n) => `escala: ${String(n)} estacions`,
-    play: 'Reproduir el dia',
-    pause: 'Pausa',
-    stepBack: (minutes) => `${String(minutes)} minuts abans`,
-    stepForward: (minutes) => `${String(minutes)} minuts després`,
-    speed: 'Velocitat',
-    speeds: { lenta: 'Lenta', normal: 'Normal', rapida: 'Ràpida' },
-    loadingDay: 'Carregant el dia…',
-    dayFailed: 'No s’ha pogut carregar el dia.',
-    stationsLoading: 'Carregant l’estat de les estacions…',
-    stationsFailed: 'No s’ha pogut carregar l’estat de les estacions en aquest moment.',
-    noData: 'Sense dades en aquest moment: cap estació no havia informat.',
-    countEmpty: (n) => <>{n} sense bicis</>,
-    countFull: (n) => <>{n} plenes</>,
-    countTotals: (bikes, docks, ebikes) => {
-      const bikesPart =
-        bikes === null ? null : (
-          <>
-            {bikes} bicis{ebikes !== null && <> ({ebikes} elèctriques)</>}
-          </>
-        );
-      return bikesPart !== null && docks !== null ? (
-        <>
-          {bikesPart} i {docks} ancoratges lliures
-        </>
-      ) : bikesPart !== null ? (
-        bikesPart
-      ) : (
-        <>{docks} ancoratges lliures</>
-      );
+    curveTitle: 'Les bicis durant aquest dia',
+    curveNoData: 'Aquest dia no hi ha cap dada d’aquesta estació.',
+    curveSummary: (least, most, emptyMinutes, fullMinutes) => {
+      const range =
+        least === most
+          ? `Sempre ${count(most, 'bici', 'bicis')}`
+          : `Entre ${String(least)} i ${count(most, 'bici', 'bicis')}`;
+      const parts = [
+        ...(emptyMinutes > 0 ? [`${spell(emptyMinutes)} sense cap`] : []),
+        ...(fullMinutes > 0 ? [`${spell(fullMinutes)} plena`] : []),
+      ];
+      return parts.length === 0 ? `${range}.` : `${range}: ${list(parts)}.`;
     },
-    counted: (n) => `a ${String(n)} estacions`,
-    countedNote: 'Les operatives que publiquen bicis i ancoratges. Les altres no sumen.',
-    bikesScale: (max) => `bicis a les estacions: de 0 a ${max}`,
-    withDataNote: (tolerance) =>
-      `Les que han informat en els ${tolerance} minuts anteriors. Les altres no compten com a buides ni com a plenes.`,
-    withData: (withData, known) => `${String(withData)} de ${String(known)} amb dada`,
-    valueLoading: 'Carregant',
-    valueNoData: (moment) => `${moment}. Sense dades.`,
-    value: (moment, empty, full, withData, known) =>
-      `${moment}. ${String(empty)} sense bicis, ${String(full)} plenes, ${String(withData)} de ${String(known)} amb dada.`,
-    previousWeek: 'Setmana anterior',
-    nextWeek: 'Setmana següent',
-    dayGroup: 'Dia',
-    dayNoData: (label) => `${label}, sense dades`,
-    noImported: 'Sense dades importades',
+    factsTitle: 'L’estació',
+    idLabel: 'Identificador',
+    unknownShort: (tolerance) =>
+      `Sense dades en els ${String(tolerance)} minuts anteriors: el seu estat és desconegut. No se suposa que sigui buida.`,
+    rack: {
+      ebikes: (n) => count(n, 'elèctrica', 'elèctriques'),
+      bikes: (n) => count(n, 'mecànica', 'mecàniques'),
+      free: (n) => count(n, 'lliure', 'lliures'),
+      broken: (n) => count(n, 'no disponible', 'no disponibles'),
+      silent: (n) => `${String(n)} sense explicar`,
+    },
   },
 
   limits: {
@@ -512,7 +711,7 @@ export const ca: Messages = {
       minutes: ['Acaba de deixar d’informar', 'Acaben de deixar d’informar'],
     },
     month: (year, month) => `${monthName(year, month)} del ${String(year)}`,
-    dayRow: (day, coverage) => `${day}: ${coverage} en el pitjor moment. Reproduir aquest dia.`,
+    dayRow: (day, coverage) => `${day}: ${coverage} en el pitjor moment. Veure aquest dia.`,
     measuring: 'Mesurant els forats…',
     holesError: 'No s’han pogut mesurar els forats.',
     average: (share, step) =>
@@ -525,7 +724,7 @@ export const ca: Messages = {
     legendPartial: 'En falten algunes',
     legendNone: 'Cap',
     gridNote: (step) =>
-      `Cada fila és un dia i cada casella, una hora (mesurada cada ${String(step)} minuts). Prem un dia per reproduir-lo.`,
+      `Cada fila és un dia i cada casella, una hora (mesurada cada ${String(step)} minuts). Prem un dia per veure’l.`,
     allWithData: (when, total) => `${when}: les ${String(total)} estacions tenen dada.`,
     someSilent: (when, silent, total) =>
       `${when}: ${String(silent)} de ${String(total)} estacions sense dada. No compten com a buides: el seu estat és desconegut.`,
@@ -653,24 +852,12 @@ export const ca: Messages = {
     },
     listDays: (days) =>
       list(daysByMonth(days).map(([m, ds]) => `${list(ds.map(String))} ${ofMonth(m)}`)),
-    gap: (g: GapInput) => {
-      if (g.allNone) return 'Sense dades en tot el dia.';
-      const ranges = g.ranges.map((r) =>
-        r.to === null ? `a ${theHour(r.from)}` : `de ${r.from} a ${r.to}`,
-      );
-      if (ranges.length === 0) return `Tot el dia amb dada del ${g.share} de les estacions o més.`;
-      const shown = ranges.slice(0, 3);
-      const rest = ranges.length - shown.length;
-      const text =
-        rest > 0 ? `${shown.join(', ')} i ${count(rest, 'tram', 'trams')} més` : list(shown);
-      return `Menys del ${g.share} de les estacions amb dada ${text}.`;
-    },
     notSaid: (tolerance) => [
       'No és temps real: és un arxiu del passat.',
       `Sense dada no és zero: una estació que fa més de ${String(tolerance)} minuts que no informa surt com a desconeguda, no com a buida.`,
       'Un canvi en el nombre de bicis no és un viatge: no se sap d’on venen ni on van.',
       'La cobertura és geometria en línia recta. No és a peu, ni població, ni demanda.',
-      'No prediu ni recomana res.',
+      'No prediu: compta el que va passar. «El meu trajecte» tria estació amb aquests dies, i demà pot anar d’una altra manera.',
       'Els carrils bici del mapa no són tots: només els que OpenStreetMap dibuixa a part de la calçada.',
     ],
     origins: (months): Origin[] => {
@@ -697,6 +884,16 @@ export const ca: Messages = {
           terms: 'ODbL',
         },
         {
+          what: 'Relleu',
+          who: 'Terrain Tiles de Mapzen, amb EU-DEM (Copernicus), SRTM i ETOPO1',
+          terms: 'Dades obertes, amb atribució',
+        },
+        {
+          what: 'La llum del mapa',
+          who: 'La posició del sol a Barcelona a aquella hora, calculada',
+          terms: 'No és una dada observada',
+        },
+        {
           what: 'Carrers, carrils bici, metro i parcs',
           who: 'OpenStreetMap, a través d’OpenMapTiles i OpenFreeMap',
           terms: 'ODbL',
@@ -704,14 +901,6 @@ export const ca: Messages = {
         { what: 'Estacions hipotètiques', who: 'Les poses tu', terms: 'No es guarden' },
       ];
     },
-  },
-
-  stamp: {
-    demo: 'Demo',
-    demoValue: 'Dades inventades',
-    network: 'Xarxa real del',
-    historical: 'Històric, no és temps real',
-    hypothetical: 'amb canvis hipotètics',
   },
 
   contract: {
@@ -725,14 +914,14 @@ export const ca: Messages = {
       </>
     ),
     jsonLink: 'el document OpenAPI (JSON)',
-    version: (openapi: string, version: string) => `OpenAPI ${openapi} · versió ${version}.`,
+    version: (openapi: string, version: string) => `OpenAPI ${openapi}, versió ${version}.`,
     rules: 'Regles comunes',
     ruleList: [
       'Els instants van en ISO 8601 amb zona explícita; una hora sense zona es rebutja amb 400. Les respostes els tornen en UTC.',
       'Falta de dada no és zero: un recompte absent és `null`, i una estació sense observació dins la tolerància de la seva font té l’estat `unknown`.',
       'L’observat i el sintètic no es barregen: cada resposta diu de quina font surt i de quin tipus és.',
       'Límit de 120 peticions per minut i IP; per sobre, 429 amb `Retry-After`.',
-      'Estat, detall, patró, línia temporal i fotogrames porten `ETag`: amb `If-None-Match`, 304 mentre no canviïn les dades d’aquell rang.',
+      'Estat, detall, patró, línia temporal, dies i ritme porten `ETag`: amb `If-None-Match`, 304 mentre no canviïn les dades d’aquell rang.',
       'El patró d’una estació espera un forat uns segons; si no n’hi ha, 503 amb `Retry-After`.',
       'Els errors van en `application/problem+json`.',
     ],
@@ -741,6 +930,7 @@ export const ca: Messages = {
       Sources: 'Fonts',
       Stations: 'Estacions',
       History: 'Història',
+      Trips: 'Trajectes',
       Scenarios: 'Escenaris',
     },
     parameters: 'Paràmetres',
@@ -776,14 +966,6 @@ export const ca: Messages = {
   },
 
   scenario: {
-    deck: 'Escenari de cobertura',
-    real: 'Xarxa real',
-    stations: (n) => `${String(n)} estacions`,
-    label: 'Escenari',
-    gains: (area) => `guanya ${area}`,
-    loses: (area) => `perd ${area}`,
-    of: (area, size, radius) =>
-      `De l’àrea ${ofPlace(area)} (${size}) a menys de ${String(radius)} m en línia recta.`,
     undo: 'Desfer',
     reset: 'Tornar a la xarxa real',
     panelTitle: 'Escenari de cobertura',
@@ -867,5 +1049,10 @@ export const ca: Messages = {
       }
       return `Aquests canvis no mouen la superfície coberta ${inside}.`;
     },
+    headline: (area, radius) =>
+      `de la superfície ${ofPlace(area)} és a menys de ${String(radius)} m d’una estació, en línia recta.`,
+    compare: (base) => `La xarxa real cobreix el ${base}.`,
+    gainsLabel: 'Guanya',
+    losesLabel: 'Perd',
   },
 };

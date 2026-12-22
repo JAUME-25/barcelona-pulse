@@ -56,13 +56,16 @@ public static class StationPattern
 {
     public static readonly TimeSpan Step = TimeSpan.FromMinutes(15);
 
+    /// <summary>Lo que ocupa un patrón en la caché, a ojo: 48 filas de enteros y sus días.</summary>
+    private const int CacheSize = 8 * 1024;
+
     /// <summary>Patrones calculándose a la vez y cuánto espera una petición un hueco antes del 503.</summary>
     internal static readonly ComputationGate Gate = new(2, TimeSpan.FromSeconds(5));
 
     /// <summary>
     /// El patrón, de la caché si ya está; si no, calculado y guardado hasta la siguiente ingesta o
     /// purga de la fuente (la versión va en la clave). Prioridad baja: si la caché se llena, se van
-    /// antes que las semanas de la rejilla de huecos, que cuestan segundos.
+    /// antes que los días enteros, que se piden más.
     /// </summary>
     /// <exception cref="ComputationBusyException">Sin hueco para calcular a tiempo.</exception>
     public static async Task<StationPatternResponse> GetAsync(
@@ -81,20 +84,13 @@ public static class StationPattern
         }
 
         var pattern = await ComputeAsync(db, station, ct);
-        cache.Set(key, pattern, new MemoryCacheEntryOptions { Size = 1, Priority = CacheItemPriority.Low });
+        cache.Set(key, pattern, new MemoryCacheEntryOptions { Size = CacheSize, Priority = CacheItemPriority.Low });
         return pattern;
     }
 
-    /// <summary>
-    /// «Pocas bicis»: hasta 3, como en la leyenda (apps/web/src/features/stations/availability.ts,
-    /// FEW_BIKES_MAX). Si cambia allí, cambia aquí.
-    /// </summary>
-    public const int FewBikesMax = 3;
-
     // Mismo estado que el mapa: la última observación anterior o igual al paso, si no pasa de la
-    // tolerancia; si no, desconocido. Misma precedencia que availabilityOf (availability.ts):
-    // desconocido, fuera de servicio (cerrada no es vacía), vacía, llena, pocas y con bicis.
-    private const string Sql = """
+    // tolerancia; si no, desconocido. Y la precedencia de la leyenda (AvailabilitySql).
+    private const string Sql = $"""
         WITH days AS (
             SELECT * FROM unnest(@starts, @ends, @weekend) AS d(day_start, day_end, weekend)
         ),
@@ -117,15 +113,7 @@ public static class StationPattern
         category AS (
             SELECT weekend,
                    extract(hour FROM at AT TIME ZONE @zone)::int AS hour,
-                   CASE
-                       WHEN NOT observed OR status = 'unknown' THEN 'unknown'
-                       WHEN status <> 'in_service' OR (is_renting IS FALSE AND is_returning IS FALSE) THEN 'out_of_service'
-                       WHEN bikes_available IS NULL THEN 'unknown'
-                       WHEN bikes_available = 0 THEN 'empty'
-                       WHEN docks_available = 0 THEN 'full'
-                       WHEN bikes_available <= @few THEN 'few'
-                       ELSE 'available'
-                   END AS category,
+                   CASE WHEN NOT observed THEN 'unknown' ELSE {AvailabilitySql.Category} END AS category,
                    bikes_available
             FROM state
         )
@@ -178,7 +166,6 @@ public static class StationPattern
             command.Parameters.Add(new("weekend", NpgsqlDbType.Array | NpgsqlDbType.Boolean) { Value = weekend });
             command.Parameters.Add(new("step", NpgsqlDbType.Interval) { Value = Step });
             command.Parameters.Add(new("tolerance", NpgsqlDbType.Interval) { Value = source.StalenessTolerance });
-            command.Parameters.Add(new("few", NpgsqlDbType.Integer) { Value = FewBikesMax });
             command.Parameters.Add(new("zone", NpgsqlDbType.Text) { Value = LocalDay.TimeZoneId });
 
             await using var reader = await command.ExecuteReaderAsync(ct);
@@ -208,7 +195,7 @@ public static class StationPattern
             station.SourceStationId,
             (int)Step.TotalMinutes,
             (int)source.StalenessTolerance.TotalMinutes,
-            FewBikesMax,
+            AvailabilitySql.FewBikesMax,
             [.. days.Where(d => !IsWeekend(d))],
             [.. days.Where(IsWeekend)],
             hours);

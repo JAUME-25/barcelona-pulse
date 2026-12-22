@@ -1,6 +1,8 @@
 # 0015. Resumen de la línea temporal por paso, mantenido por la ingesta
 
 Fecha: 2026-10-08. Estado: aceptada. Sustituye el cálculo al pedirla de la ADR 0009.
+Desde la ADR 0017, la clase `TimelineSummaries` se llama `HistorySummaries` y mantiene también las horas
+de cada estación.
 
 ## Contexto
 

@@ -1,20 +1,12 @@
-import type {
-  ExpressionSpecification,
-  GeoJSONSource,
-  LngLat,
-  MapLayerMouseEvent,
-  MapLayerTouchEvent,
-  Map as MapLibreMap,
-  MapMouseEvent,
-  MapTouchEvent,
-} from 'maplibre-gl';
+import type { GeoJSONSource, Map as MapLibreMap, MapMouseEvent, MapTouchEvent } from 'maplibre-gl';
 import { useEffect, useRef } from 'react';
 import type { CoverageResponse, StationItem } from '../../api/client';
-import { THEME } from '../../app/theme';
-import { BUILDINGS_LAYER, HALO_LAYER, MARKERS_LAYER, NETWORK_IMAGE } from '../stations/mapLayers';
-import { PIXEL_RATIO } from '../stations/markerImages';
+import { COVERAGE_TONE } from '../../app/theme';
+import type { CityMapHandle } from '../scene/CityMap';
+import { bySchemeExpression, SOFT_INK } from '../scene/light';
+import { BUILDINGS_LAYER, FIRST_LABEL } from '../scene/style';
 import type { Scenario } from './scenario';
-import { createGhostImage, createHatchImage, createHypotheticalImage } from './scenarioImages';
+import { targetOf, type DragPreview, type ScenarioTarget } from './scenarioBars';
 import { asFeature, EMPTY_GEOJSON as EMPTY, reachData, type Tool } from './scenarioView';
 
 export interface ScenarioActions {
@@ -22,16 +14,20 @@ export interface ScenarioActions {
   moveHypothetical: (id: string, longitude: number, latitude: number) => void;
   removeHypothetical: (id: string) => void;
   moveStation: (station: number, longitude: number, latitude: number) => void;
+  removeStation: (station: number) => void;
+  restoreStation: (station: number) => void;
 }
 
 interface ScenarioLayersProps {
-  map: MapLibreMap | null;
+  handle: CityMapHandle | null;
   /** Último cálculo (puede ser el anterior mientras llega el nuevo). */
   result: CoverageResponse | undefined;
   scenario: Scenario;
-  /** Red base en su sitio real: para dibujar el hueco de las quitadas y movidas. */
+  /** Red base en su sitio real: de ella salen las líneas de las movidas. */
   stations: readonly StationItem[];
   tool: Tool;
+  drag: DragPreview | null;
+  onDrag: (drag: DragPreview | null) => void;
   actions: ScenarioActions;
 }
 
@@ -43,364 +39,230 @@ const S = {
   scenario: 'bp-scn-scenario',
   reach: 'bp-scn-reach',
   links: 'bp-scn-links',
-  ghosts: 'bp-scn-ghosts',
-  added: 'bp-scn-added',
-  drag: 'bp-scn-drag',
 } as const;
 
-const L = {
-  baseFill: 'bp-scn-base-fill',
-  gainedFill: 'bp-scn-gained-fill',
-  lostFill: 'bp-scn-lost-fill',
-  scenarioLine: 'bp-scn-scenario-line',
-  areaLine: 'bp-scn-area-line',
-  reachCasing: 'bp-scn-reach-casing',
-  reach: 'bp-scn-reach',
-  links: 'bp-scn-links',
-  ghosts: 'bp-scn-ghosts',
-  added: 'bp-scn-added',
-  drag: 'bp-scn-drag',
-} as const;
+const HATCH = 'bp-scn-hatch';
+const HATCH_RATIO = 2;
 
-const IMAGES = {
-  hypothetical: 'bp-scn-hypothetical',
-  removed: 'bp-scn-removed',
-  movedFrom: 'bp-scn-moved-from',
-  hatch: 'bp-scn-hatch',
-} as const;
-
-// Igual que los marcadores de estación, para que una hipotética y una real se lean a la par.
-const ICON_SIZE: ExpressionSpecification = [
-  'interpolate',
-  ['linear'],
-  ['zoom'],
-  11,
-  0.42,
-  12.5,
-  0.55,
-  14,
-  0.85,
-  16,
-  1.12,
-  17.5,
-  1.25,
-];
-
-function point(longitude: number, latitude: number, properties: GeoJSON.GeoJsonProperties) {
-  return {
-    type: 'Feature' as const,
-    geometry: { type: 'Point' as const, coordinates: [longitude, latitude] },
-    properties,
-  };
-}
-
-function addedData(scenario: Scenario): GeoJSON.FeatureCollection {
-  return {
-    type: 'FeatureCollection',
-    features: scenario.added.map((h) =>
-      point(h.longitude, h.latitude, { id: h.id, label: h.id.replace(/^h/, '') }),
-    ),
-  };
-}
-
-function ghostData(scenario: Scenario, stations: readonly StationItem[]) {
-  const byId = new Map(stations.map((s) => [s.id, s]));
-  const ghosts: GeoJSON.Feature[] = [];
-  const links: GeoJSON.Feature[] = [];
-  for (const id of scenario.removed) {
-    const s = byId.get(id);
-    if (s !== undefined) ghosts.push(point(s.longitude, s.latitude, { kind: 'removed' }));
+/** Rayado para la cobertura que el escenario pierde. */
+function createHatchImage(): ImageData {
+  const size = 10 * HATCH_RATIO;
+  const el = document.createElement('canvas');
+  el.width = size;
+  el.height = size;
+  const ctx = el.getContext('2d');
+  if (ctx === null) throw new Error('Canvas 2D no disponible');
+  ctx.strokeStyle = COVERAGE_TONE.line.day;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  // Diagonales que empalman entre teselas.
+  for (const offset of [-size, 0, size]) {
+    ctx.moveTo(offset, size);
+    ctx.lineTo(offset + size, 0);
   }
-  for (const m of scenario.moved) {
-    const s = byId.get(m.station);
-    if (s === undefined) continue;
-    ghosts.push(point(s.longitude, s.latitude, { kind: 'moved' }));
-    links.push({
-      type: 'Feature',
-      geometry: {
-        type: 'LineString',
-        coordinates: [
-          [s.longitude, s.latitude],
-          [m.longitude, m.latitude],
-        ],
-      },
-      properties: {},
-    });
-  }
-  return {
-    ghosts: { type: 'FeatureCollection', features: ghosts } as GeoJSON.FeatureCollection,
-    links: { type: 'FeatureCollection', features: links } as GeoJSON.FeatureCollection,
-  };
+  ctx.stroke();
+  return ctx.getImageData(0, 0, size, size);
 }
 
-/** Debajo de los edificios en 3D y de los rótulos: la cobertura se pinta sobre el suelo. */
-function groundLayer(map: MapLibreMap): string | undefined {
-  if (map.getLayer(BUILDINGS_LAYER) !== undefined) return BUILDINGS_LAYER;
-  return map.getStyle().layers.find((l) => l.type === 'symbol')?.id ?? HALO_LAYER;
-}
-
-function install(map: MapLibreMap) {
-  map.addImage(IMAGES.hypothetical, createHypotheticalImage(), { pixelRatio: PIXEL_RATIO });
-  map.addImage(IMAGES.removed, createGhostImage(true), { pixelRatio: PIXEL_RATIO });
-  map.addImage(IMAGES.movedFrom, createGhostImage(false), { pixelRatio: PIXEL_RATIO });
-  map.addImage(IMAGES.hatch, createHatchImage(), { pixelRatio: PIXEL_RATIO });
+/** Las capas del escenario, de abajo arriba; la cobertura se pinta en el suelo. */
+function install(map: MapLibreMap): void {
+  map.addImage(HATCH, createHatchImage(), { pixelRatio: HATCH_RATIO });
   for (const id of Object.values(S)) map.addSource(id, { type: 'geojson', data: EMPTY });
-
-  const ground = groundLayer(map);
-  // La cobertura es la luz de cada estación: un charco cian sobre el suelo.
-  const [, , lit, bright] = THEME.coverage;
+  const area = bySchemeExpression(COVERAGE_TONE.area);
+  const gain = bySchemeExpression(COVERAGE_TONE.gain);
+  const line = bySchemeExpression(COVERAGE_TONE.line);
   map.addLayer(
     {
-      id: L.baseFill,
+      id: 'bp-scn-base-fill',
       type: 'fill',
       source: S.base,
-      paint: { 'fill-color': lit, 'fill-opacity': 0.3 },
+      paint: { 'fill-color': area, 'fill-opacity': 0.26 },
     },
-    ground,
+    BUILDINGS_LAYER,
   );
   map.addLayer(
     {
-      id: L.gainedFill,
+      id: 'bp-scn-gained-fill',
       type: 'fill',
       source: S.gained,
-      paint: { 'fill-color': bright, 'fill-opacity': 0.75 },
+      paint: { 'fill-color': gain, 'fill-opacity': 0.78 },
     },
-    ground,
+    BUILDINGS_LAYER,
   );
   map.addLayer(
     {
-      id: L.lostFill,
+      id: 'bp-scn-lost-fill',
       type: 'fill',
       source: S.lost,
-      paint: { 'fill-pattern': IMAGES.hatch, 'fill-opacity': 0.95 },
+      paint: { 'fill-pattern': HATCH, 'fill-opacity': 0.9 },
     },
-    ground,
+    BUILDINGS_LAYER,
   );
   map.addLayer(
     {
-      id: L.scenarioLine,
+      id: 'bp-scn-scenario-line',
       type: 'line',
       source: S.scenario,
-      paint: { 'line-color': lit, 'line-width': 1.2, 'line-opacity': 0.9 },
+      paint: { 'line-color': line, 'line-width': 1.1, 'line-opacity': 0.8 },
     },
-    ground,
+    BUILDINGS_LAYER,
   );
   map.addLayer(
     {
-      id: L.areaLine,
+      id: 'bp-scn-area-line',
       type: 'line',
       source: S.area,
       paint: {
-        'line-color': THEME.tokens['--ink-2'],
-        'line-width': 1.6,
+        'line-color': bySchemeExpression(SOFT_INK),
+        'line-width': 1.8,
         'line-dasharray': [3, 2],
-        'line-opacity': 0.85,
       },
     },
-    ground,
+    BUILDINGS_LAYER,
   );
-  // Alcance de cada nueva o movida: entero y por encima de los edificios, aunque no gane nada.
-  // Con un contorno oscuro debajo para que se lea también sobre la zona ya cubierta.
+  // El alcance de cada nueva o movida, entero, aunque no gane nada.
   map.addLayer(
     {
-      id: L.reachCasing,
+      id: 'bp-scn-reach-line',
       type: 'line',
       source: S.reach,
-      paint: { 'line-color': THEME.night, 'line-width': 5, 'line-opacity': 0.55 },
+      paint: { 'line-color': line, 'line-width': 2.4, 'line-dasharray': [2, 1.5] },
     },
-    HALO_LAYER,
+    FIRST_LABEL,
   );
   map.addLayer(
     {
-      id: L.reach,
-      type: 'line',
-      source: S.reach,
-      paint: {
-        'line-color': bright,
-        'line-width': 2.4,
-        'line-dasharray': [2, 1.5],
-      },
-    },
-    HALO_LAYER,
-  );
-  map.addLayer(
-    {
-      id: L.links,
+      id: 'bp-scn-links-line',
       type: 'line',
       source: S.links,
-      paint: { 'line-color': bright, 'line-width': 2, 'line-dasharray': [1.5, 1.5] },
+      paint: { 'line-color': line, 'line-width': 2, 'line-dasharray': [1.5, 1.5] },
     },
-    HALO_LAYER,
+    FIRST_LABEL,
   );
-  map.addLayer({
-    id: L.ghosts,
-    type: 'symbol',
-    source: S.ghosts,
-    layout: {
-      'icon-image': ['match', ['get', 'kind'], 'removed', IMAGES.removed, IMAGES.movedFrom],
-      'icon-size': ICON_SIZE,
-      'icon-allow-overlap': true,
-      'icon-ignore-placement': true,
-    },
-  });
-  map.addLayer({
-    id: L.added,
-    type: 'symbol',
-    source: S.added,
-    layout: {
-      'icon-image': IMAGES.hypothetical,
-      'icon-size': ICON_SIZE,
-      'icon-allow-overlap': true,
-      'icon-ignore-placement': true,
-      'text-field': ['step', ['zoom'], '', 12.5, ['get', 'label']],
-      'text-font': [...THEME.textFont],
-      'text-size': 12,
-      'text-offset': [1.3, -0.9],
-      'text-allow-overlap': true,
-      'text-ignore-placement': true,
-    },
-    paint: { 'text-color': bright, 'text-halo-color': THEME.night, 'text-halo-width': 1.4 },
-  });
-  map.addLayer({
-    id: L.drag,
-    type: 'symbol',
-    source: S.drag,
-    layout: {
-      'icon-image': ['match', ['get', 'kind'], 'station', NETWORK_IMAGE, IMAGES.hypothetical],
-      'icon-size': ICON_SIZE,
-      'icon-allow-overlap': true,
-      'icon-ignore-placement': true,
-    },
-  });
 }
 
-function uninstall(map: MapLibreMap) {
+function uninstall(map: MapLibreMap): void {
   try {
-    for (const id of Object.values(L)) if (map.getLayer(id) !== undefined) map.removeLayer(id);
+    for (const layer of map.getStyle().layers) {
+      if (layer.id.startsWith('bp-scn-')) map.removeLayer(layer.id);
+    }
     for (const id of Object.values(S)) if (map.getSource(id) !== undefined) map.removeSource(id);
-    for (const id of Object.values(IMAGES)) if (map.hasImage(id)) map.removeImage(id);
+    if (map.hasImage(HATCH)) map.removeImage(HATCH);
   } catch {
     // El mapa ya se ha destruido (se desmonta todo a la vez): no queda nada que quitar.
   }
 }
 
-function setData(map: MapLibreMap, source: string, data: GeoJSON.GeoJSON) {
+function setData(map: MapLibreMap, source: string, data: GeoJSON.GeoJSON): void {
   void map.getSource<GeoJSONSource>(source)?.setData(data);
 }
 
-type Dragged = { kind: 'added'; id: string } | { kind: 'station'; id: number };
+function linkData(
+  scenario: Scenario,
+  stations: readonly StationItem[],
+  drag: DragPreview | null,
+): GeoJSON.FeatureCollection {
+  const byId = new Map(stations.map((s) => [s.id, s]));
+  const to = new Map(
+    scenario.moved.map((m) => [m.station, [m.longitude, m.latitude] as [number, number]]),
+  );
+  if (drag?.target.kind === 'station') to.set(drag.target.id, [drag.longitude, drag.latitude]);
+  return {
+    type: 'FeatureCollection',
+    features: [...to].flatMap(([id, end]) => {
+      const s = byId.get(id);
+      return s === undefined
+        ? []
+        : [
+            {
+              type: 'Feature' as const,
+              geometry: {
+                type: 'LineString' as const,
+                coordinates: [[s.longitude, s.latitude], end],
+              },
+              properties: {},
+            },
+          ];
+    }),
+  };
+}
+
+const keyOf = (target: ScenarioTarget) =>
+  target.kind === 'added' ? `a-${target.id}` : `m-${String(target.id)}`;
 
 /**
- * Capas del escenario sobre el mapa de estaciones: área de estudio, cobertura de la red real,
- * lo que se gana y lo que se pierde, y las estaciones hipotéticas. También las acciones con el
- * ratón o el dedo: añadir con un toque, arrastrar para mover y tocar para quitar.
+ * La cobertura sobre el suelo de la maqueta (la de la red real, lo que se gana y lo que se pierde) y
+ * los gestos: añadir con un toque, arrastrar para mover y tocar para quitar. Las estaciones las
+ * dibujan las columnas (`scenarioBars.ts`).
  */
 export function ScenarioLayers({
-  map,
+  handle,
   result,
   scenario,
   stations,
   tool,
+  drag,
+  onDrag,
   actions,
 }: ScenarioLayersProps) {
-  const toolRef = useRef(tool);
-  const actionsRef = useRef(actions);
-  const scenarioRef = useRef(scenario);
-  const reachRef = useRef<ReturnType<typeof reachData>>({
-    type: 'FeatureCollection',
-    features: [],
-  });
+  const live = useRef({ tool, actions, onDrag });
   useEffect(() => {
-    toolRef.current = tool;
-    actionsRef.current = actions;
-    scenarioRef.current = scenario;
+    live.current = { tool, actions, onDrag };
   });
 
-  // Capas y gestos: se instalan con el mapa y se quitan al salir del modo.
+  // Capas y gestos: se instalan con el mapa y se quitan al salir de la lente.
   useEffect(() => {
-    if (map === null) return;
+    if (handle === null) return;
+    const { map } = handle;
     install(map);
-    let dragged: Dragged | null = null;
+    let dragged: ScenarioTarget | null = null;
 
-    const lngLatOf = (e: MapMouseEvent | MapTouchEvent): LngLat => e.lngLat;
-
-    const showDrag = (at: LngLat) => {
-      if (dragged === null) return;
-      setData(map, S.drag, {
-        type: 'FeatureCollection',
-        features: [point(at.lng, at.lat, { kind: dragged.kind })],
-      });
-    };
+    const reach = () => (window.matchMedia('(pointer: coarse)').matches ? 16 : 6);
+    const targetAt = (e: MapMouseEvent | MapTouchEvent) =>
+      targetOf(handle.pick(e.point.x, e.point.y, reach()));
 
     const onMove = (e: MapMouseEvent | MapTouchEvent) => {
       if (dragged === null) return;
-      showDrag(lngLatOf(e));
+      live.current.onDrag({ target: dragged, longitude: e.lngLat.lng, latitude: e.lngLat.lat });
     };
-
-    // Fin del arrastre, se suelte donde se suelte: sin oyentes, y lo de antes otra vez a la vista.
-    // Si el sitio no vale (fuera de la zona) o se ha cancelado, todo vuelve a como estaba; si
-    // vale, el escenario nuevo lo redibuja enseguida.
-    const stopDragging = () => {
+    // Fin del arrastre, se suelte donde se suelte. Si el sitio no vale (fuera de la zona) o se
+    // cancela, la estación vuelve a donde estaba.
+    const stop = () => {
       map.off('mousemove', onMove);
       map.off('touchmove', onMove);
       map.off('mouseup', onEnd);
       map.off('touchend', onEnd);
-      window.removeEventListener('mouseup', onWindowUp);
+      window.removeEventListener('mouseup', cancel);
       window.removeEventListener('touchcancel', cancel);
       window.removeEventListener('keydown', onKey);
       map.getCanvas().style.cursor = '';
       dragged = null;
-      setData(map, S.drag, EMPTY);
-      setData(map, S.added, addedData(scenarioRef.current));
-      setData(map, S.reach, reachRef.current);
+      live.current.onDrag(null);
     };
-
     function onEnd(e: MapMouseEvent | MapTouchEvent) {
-      if (dragged !== null) {
-        const at = lngLatOf(e);
-        if (dragged.kind === 'added') {
-          actionsRef.current.moveHypothetical(dragged.id, at.lng, at.lat);
-        } else {
-          actionsRef.current.moveStation(dragged.id, at.lng, at.lat);
-        }
-      }
-      stopDragging();
-    }
-
-    // Soltar fuera del mapa (sobre el mando, la leyenda o el panel), un toque cancelado o Escape:
-    // la estación vuelve a su sitio en vez de quedarse pegada al cursor.
-    function cancel() {
-      if (dragged !== null) stopDragging();
+      const { lng, lat } = e.lngLat;
+      if (dragged?.kind === 'added') live.current.actions.moveHypothetical(dragged.id, lng, lat);
+      if (dragged?.kind === 'station') live.current.actions.moveStation(dragged.id, lng, lat);
+      stop();
     }
     // MapLibre avisa antes de un «mouseup» sobre el mapa: si llega aquí arrastrando, fue fuera.
-    function onWindowUp() {
-      cancel();
+    function cancel() {
+      if (dragged !== null) stop();
     }
     function onKey(e: KeyboardEvent) {
       if (e.key === 'Escape') cancel();
     }
 
-    const startDrag = (e: MapLayerMouseEvent | MapLayerTouchEvent, what: Dragged) => {
+    const onDown = (e: MapMouseEvent | MapTouchEvent) => {
       if ('points' in e && e.points.length !== 1) return;
+      const target = targetAt(e);
+      if (target === null || live.current.tool === 'remove') return;
+      // Las reales solo con «Mover»; las nuevas se arrastran siempre.
+      if (target.kind === 'station' && live.current.tool !== 'move') return;
       e.preventDefault();
-      dragged = what;
+      dragged = target;
       map.getCanvas().style.cursor = 'grabbing';
-      if (what.kind === 'added') {
-        // La hipotética deja su sitio mientras se arrastra.
-        setData(map, S.added, {
-          type: 'FeatureCollection',
-          features: addedData(scenarioRef.current).features.filter(
-            (f) => f.properties?.id !== what.id,
-          ),
-        });
-      }
-      // Su círculo también: el de antes ya no dice nada.
-      const key = what.kind === 'added' ? `a-${what.id}` : `m-${String(what.id)}`;
-      setData(map, S.reach, {
-        type: 'FeatureCollection',
-        features: reachRef.current.features.filter((f) => f.properties.key !== key),
-      });
-      showDrag(lngLatOf(e));
+      onMove(e);
       if (e.type === 'touchstart') {
         map.on('touchmove', onMove);
         map.once('touchend', onEnd);
@@ -408,98 +270,54 @@ export function ScenarioLayers({
       } else {
         map.on('mousemove', onMove);
         map.once('mouseup', onEnd);
-        window.addEventListener('mouseup', onWindowUp);
+        window.addEventListener('mouseup', cancel);
       }
       window.addEventListener('keydown', onKey);
     };
 
-    const onAddedDown = (e: MapLayerMouseEvent | MapLayerTouchEvent) => {
-      const id: unknown = e.features?.[0]?.properties.id;
-      if (typeof id !== 'string' || toolRef.current === 'remove') return;
-      startDrag(e, { kind: 'added', id });
-    };
-
-    const onStationDown = (e: MapLayerMouseEvent | MapLayerTouchEvent) => {
-      const id: unknown = e.features?.[0]?.properties.id;
-      if (typeof id !== 'number' || toolRef.current !== 'move') return;
-      startDrag(e, { kind: 'station', id });
-    };
-
-    // Añadir vale también encima de una estación real (en el Eixample casi siempre hay una);
-    // sobre una nueva no, para poder arrastrarla.
+    // Añadir vale también encima de una estación real (en el Eixample casi siempre hay una); sobre
+    // una nueva no, para poder arrastrarla.
     const onClick = (e: MapMouseEvent) => {
-      const addedId: unknown = map.queryRenderedFeatures(e.point, { layers: [L.added] })[0]
-        ?.properties.id;
-      if (toolRef.current === 'remove' && typeof addedId === 'string') {
-        actionsRef.current.removeHypothetical(addedId);
-        return;
-      }
-      if (toolRef.current === 'add' && addedId === undefined) {
-        actionsRef.current.add(e.lngLat.lng, e.lngLat.lat);
-      }
+      const target = targetAt(e);
+      const { tool: now, actions: act } = live.current;
+      if (now === 'remove' && target?.kind === 'added') act.removeHypothetical(target.id);
+      if (now === 'remove' && target?.kind === 'station') act.removeStation(target.id);
+      if (now === 'add' && target?.kind !== 'added') act.add(e.lngLat.lng, e.lngLat.lat);
     };
 
-    const grab = () => {
-      if (toolRef.current !== 'remove') map.getCanvas().style.cursor = 'grab';
-    };
-    const release = () => {
-      if (dragged === null) map.getCanvas().style.cursor = '';
-    };
-
-    map.on('mousedown', L.added, onAddedDown);
-    map.on('touchstart', L.added, onAddedDown);
-    map.on('mousedown', MARKERS_LAYER, onStationDown);
-    map.on('touchstart', MARKERS_LAYER, onStationDown);
-    map.on('mouseenter', L.added, grab);
-    map.on('mouseleave', L.added, release);
+    map.on('mousedown', onDown);
+    map.on('touchstart', onDown);
     map.on('click', onClick);
-
     return () => {
-      map.off('mousedown', L.added, onAddedDown);
-      map.off('touchstart', L.added, onAddedDown);
-      map.off('mousedown', MARKERS_LAYER, onStationDown);
-      map.off('touchstart', MARKERS_LAYER, onStationDown);
-      map.off('mouseenter', L.added, grab);
-      map.off('mouseleave', L.added, release);
+      map.off('mousedown', onDown);
+      map.off('touchstart', onDown);
       map.off('click', onClick);
-      map.off('mousemove', onMove);
-      map.off('touchmove', onMove);
-      map.off('mouseup', onEnd);
-      map.off('touchend', onEnd);
-      window.removeEventListener('mouseup', onWindowUp);
-      window.removeEventListener('touchcancel', cancel);
-      window.removeEventListener('keydown', onKey);
+      stop();
       uninstall(map);
     };
-  }, [map]);
+  }, [handle]);
 
-  // Geometrías del cálculo.
   useEffect(() => {
-    if (map === null) return;
+    if (handle === null) return;
     const g = result?.geometries;
-    setData(map, S.area, asFeature(g?.studyArea));
-    setData(map, S.base, asFeature(g?.base));
-    setData(map, S.scenario, asFeature(g?.scenario));
-    setData(map, S.gained, asFeature(g?.gained));
-    setData(map, S.lost, asFeature(g?.lost));
-  }, [map, result]);
+    setData(handle.map, S.area, asFeature(g?.studyArea));
+    setData(handle.map, S.base, asFeature(g?.base));
+    setData(handle.map, S.scenario, asFeature(g?.scenario));
+    setData(handle.map, S.gained, asFeature(g?.gained));
+    setData(handle.map, S.lost, asFeature(g?.lost));
+  }, [handle, result]);
 
-  // Alcance de las nuevas y movidas: solo el que sigue valiendo para el escenario a la vista.
+  // Alcance de las nuevas y movidas: solo el que sigue valiendo, y no el de la que se arrastra.
   useEffect(() => {
-    if (map === null) return;
-    const reach = reachData(result, scenario);
-    reachRef.current = reach;
-    setData(map, S.reach, reach);
-  }, [map, result, scenario]);
-
-  // Cambios del escenario: se ven al momento, sin esperar al cálculo.
-  useEffect(() => {
-    if (map === null) return;
-    setData(map, S.added, addedData(scenario));
-    const { ghosts, links } = ghostData(scenario, stations);
-    setData(map, S.ghosts, ghosts);
-    setData(map, S.links, links);
-  }, [map, scenario, stations]);
+    if (handle === null) return;
+    const data = reachData(result, scenario);
+    const moving = drag === null ? null : keyOf(drag.target);
+    setData(handle.map, S.reach, {
+      ...data,
+      features: data.features.filter((f) => f.properties.key !== moving),
+    });
+    setData(handle.map, S.links, linkData(scenario, stations, drag));
+  }, [handle, result, scenario, stations, drag]);
 
   return null;
 }

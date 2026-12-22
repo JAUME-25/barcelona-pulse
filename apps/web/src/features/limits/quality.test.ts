@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TimelinePoint } from '../../api/client';
-import { hourGrid, qualitySummary, weeksOf } from './quality';
+import { hourGrid, qualitySummary, untilNow, weeksOf } from './quality';
 
 /** Pasos de 15 minutos desde las 00:00 de Barcelona del 20 de mayo (22:00 UTC del 19). */
 function steps(count: number, withData: (i: number) => number, start = '2026-05-19T22:00:00Z') {
@@ -44,6 +44,17 @@ describe('rejilla de huecos', () => {
     expect(summary.empty).toBe(1);
     expect(summary.daysWithGaps).toEqual(['2026-05-20']);
     expect(summary.average).toBeCloseTo((94 * 0.99 + 0.8) / 96, 6);
+  });
+
+  it('con la ingesta en directo, las horas que aún no han llegado no son huecos', () => {
+    // Son las 10:00 de ese día: hasta ahí hay datos y después todavía no puede haberlos.
+    const today = steps(96, (i) => (i <= 40 ? 99 : 0));
+    const shown = untilNow(today, Date.parse('2026-05-20T08:00:00Z'));
+    const [row] = hourGrid(shown, ['2026-05-20']);
+    expect(row?.hours[9]).toBe('complete');
+    expect(row?.hours[11]).toBeNull();
+    expect(row?.worst).toBe('complete');
+    expect(qualitySummary(shown, ['2026-05-20'])).toMatchObject({ steps: 41, empty: 0 });
   });
 
   it('una petición por semana de lunes a domingo', () => {

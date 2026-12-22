@@ -120,6 +120,19 @@ export function filterStations(
 }
 
 /**
+ * Por dónde casa una estación con la búsqueda, de más a menos: su número, su nombre, su barrio o su
+ * distrito. «Gràcia» es antes la Vila de Gràcia que Vallcarca, que solo comparte distrito.
+ */
+export function searchRank(station: StationItem, query: string): number {
+  const q = normalizeForSearch(query.trim());
+  const has = (text: string | null) => normalizeForSearch(text ?? '').includes(q);
+  if (normalizeForSearch(station.sourceStationId) === q) return 0;
+  if (has(stationName(station)) || has(station.name)) return 1;
+  if (has(station.neighbourhood)) return 2;
+  return has(station.district) ? 3 : 4;
+}
+
+/**
  * Operativa, con dato y sin ninguna eléctrica publicada: la que se atenúa en el mapa cuando el
  * número es el de eléctricas. Sin desglose (null) no se sabe, y no se atenúa.
  */
@@ -143,30 +156,32 @@ export function lacksDocks(station: StationItem): boolean {
 export type NumberMode = 'bikes' | 'ebikes' | 'docks';
 
 /**
- * Atajos de la leyenda para las dos preguntas de siempre. Cada uno deja a la vista solo lo que
- * sirve y pone el número que importa; las categorías no cambian.
+ * Qué se busca. Cada opción deja a la vista solo las estaciones que sirven y pone como altura la
+ * cifra que importa; las categorías no cambian.
  */
-export type Preset = 'bike' | 'park';
-export const PRESETS: readonly Preset[] = ['bike', 'park'];
-export const PRESET_VIEW: Record<
-  Preset,
+export type Goal = 'all' | 'bike' | 'ebike' | 'park';
+export const GOALS: readonly Goal[] = ['all', 'bike', 'ebike', 'park'];
+export const GOAL_VIEW: Record<
+  Goal,
   { visible: ReadonlySet<Availability>; numberMode: NumberMode }
 > = {
+  all: { visible: new Set(AVAILABILITY_ORDER), numberMode: 'bikes' },
   // Una bici: las que tienen alguna, también las llenas. Fuera las vacías, las que no operan y
   // las que no tienen dato.
   bike: { visible: new Set<Availability>(['available', 'few', 'full']), numberMode: 'bikes' },
-  // Aparcar: las que tienen anclajes libres, también las vacías; el número, los anclajes.
+  ebike: { visible: new Set<Availability>(['available', 'few', 'full']), numberMode: 'ebikes' },
+  // Aparcar: las que tienen anclajes libres, también las vacías; la altura, los anclajes.
   park: { visible: new Set<Availability>(['available', 'few', 'empty']), numberMode: 'docks' },
 };
 
-/** El atajo que coincide exactamente con lo que se ve y con el número elegido; null si ninguno. */
-export function activePreset(
+/** Lo que coincide exactamente con lo que se ve y con la altura elegida; null si nada. */
+export function activeGoal(
   visible: ReadonlySet<Availability>,
   numberMode: NumberMode,
-): Preset | null {
+): Goal | null {
   return (
-    PRESETS.find((preset) => {
-      const view = PRESET_VIEW[preset];
+    GOALS.find((goal) => {
+      const view = GOAL_VIEW[goal];
       return (
         view.numberMode === numberMode &&
         view.visible.size === visible.size &&

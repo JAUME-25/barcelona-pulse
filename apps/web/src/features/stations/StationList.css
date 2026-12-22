@@ -1,0 +1,77 @@
+.station-list__item {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--ink);
+  text-align: left;
+}
+
+.station-list li:last-child .station-list__item {
+  border-bottom: 0;
+}
+
+.station-list__item:hover .station-list__name,
+.station-list__item[aria-current='true'] .station-list__name {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+.station-list__item .column-glyph {
+  justify-self: center;
+}
+
+.station-list__text {
+  display: block;
+  min-width: 0;
+}
+
+.station-list__name {
+  display: block;
+  font-weight: 620;
+  line-height: 1.22;
+}
+
+.station-list__summary {
+  display: block;
+  margin-top: 1px;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+
+.station-list__figures {
+  display: flex;
+  gap: 4px;
+  text-align: right;
+}
+
+.station-list__figure {
+  display: block;
+  min-width: 40px;
+}
+
+.station-list__number {
+  display: block;
+  font-size: 1.1875rem;
+  font-weight: 720;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.station-list__figure + .station-list__figure .station-list__number {
+  color: var(--ink-3);
+  font-weight: 520;
+}
+
+.station-list__unit {
+  display: block;
+  color: var(--ink-3);
+  font-size: 0.6875rem;
+}

@@ -195,10 +195,12 @@ public sealed class DataVersionTests(PostgisDatabase database) : IClassFixture<P
         var detail = $"/api/stations/{stationId}?at={at}";
         var pattern = $"/api/stations/{stationId}/pattern";
         var timeline = $"/api/sources/{source}/timeline?from={from}&to={to}&step=15";
-        var frames = $"/api/sources/{source}/frames?from={from}";
+        var day = $"/api/sources/{source}/days/2026-08-19";
+        var days = $"/api/sources/{source}/days";
+        var rhythm = $"/api/sources/{source}/rhythm";
         var etags = new Dictionary<string, EntityTagHeaderValue>();
 
-        foreach (var url in new[] { stations, detail, pattern, timeline, frames })
+        foreach (var url in new[] { stations, detail, pattern, timeline, day, days, rhythm })
         {
             var first = await client.GetAsync(url, ct);
             Assert.Equal(HttpStatusCode.OK, first.StatusCode);
@@ -218,14 +220,16 @@ public sealed class DataVersionTests(PostgisDatabase database) : IClassFixture<P
         }
 
         // Entra otro día: la línea temporal del 19 vale igual (304), porque solo agrega
-        // observaciones y va por rango. El estado, el detalle y los fotogramas no: llevan atributos
+        // observaciones y va por rango. El estado, el detalle y el día entero no: llevan atributos
         // de estación (la primera y la última publicación, las versiones) que cualquier día puede
-        // cambiar. El patrón mira todos los días.
+        // cambiar. El patrón, el ritmo y la lista de días miran todos los días.
         await IngestDayAsync(source, 21);
         foreach (var (url, expected) in new[]
                  {
                      (timeline, HttpStatusCode.NotModified),
-                     (frames, HttpStatusCode.OK),
+                     (day, HttpStatusCode.OK),
+                     (days, HttpStatusCode.OK),
+                     (rhythm, HttpStatusCode.OK),
                      (stations, HttpStatusCode.OK),
                      (detail, HttpStatusCode.OK),
                      (pattern, HttpStatusCode.OK),

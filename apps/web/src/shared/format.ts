@@ -22,15 +22,15 @@ export function formatDuration(fromIso: string, toIso: string): string {
   return t().format.duration(fromIso, toIso);
 }
 
-/** «2 anclajes», «1 bici»: el número con la palabra en singular o en plural. */
-export function plural(count: number, singular: string, pluralForm: string): string {
-  return t().format.count(count, singular, pluralForm);
-}
-
 /**
  * Meses que cubren unos días locales («2026-05-04»…): «mayo de 2026», «mayo y agosto de 2026» o
  * «diciembre de 2025 y enero de 2026». Sin días, null.
  */
 export function formatMonths(days: readonly string[]): string | null {
   return t().format.months(days);
+}
+
+/** Una proporción de 0 a 1 en tanto por ciento, sin decimales. */
+export function percentText(share: number): string {
+  return numberFormat({ style: 'percent', maximumFractionDigits: 0 }).format(share);
 }

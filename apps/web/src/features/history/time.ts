@@ -62,11 +62,6 @@ export function weekStart(date: string): string {
   return addDays(date, -((weekday + 6) % 7));
 }
 
-/** Los siete días de la semana que empieza en `monday`. */
-export function weekDates(monday: string): string[] {
-  return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
-}
-
 /** Los últimos `count` días de Barcelona hasta el de `toIso`, sin pasar del de `fromIso`. */
 export function lastLocalDays(fromIso: string, toIso: string, count: number): string[] {
   const first = localParts(Date.parse(fromIso)).date;

@@ -1,5 +1,5 @@
 import type {
-  FramesResponse,
+  DayResponse,
   SourceSummary,
   StationItem,
   StationsResponse,
@@ -8,25 +8,61 @@ import type {
 
 type StationOverrides = Partial<Omit<StationItem, 'state'>> & { state?: Partial<StationState> };
 
-/** Los atributos de una estación tal como llegan en los fotogramas. */
-export function frameStation(
-  s: StationItem,
-  assumedUntil: string | null = null,
-): FramesResponse['stations'][number] {
+const DIGITS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+const count = (n: number | null) =>
+  n === null ? '_' : n < 62 ? DIGITS.charAt(n) : String.fromCharCode(0xc0 + n - 62);
+
+function code(s: StationState): string {
+  if (s.freshness === 'stale') return 's';
+  if (s.freshness === 'none') return 'n';
+  if (s.status === 'maintenance') return 'm';
+  if (s.status === 'closed') return 'c';
+  if (s.status === 'planned') return 'p';
+  if (s.status === 'unknown') return 'u';
+  return s.isRenting === false || s.isReturning === false ? 'x' : 'i';
+}
+
+/** El estado de una estación en un paso; null si a esa hora la fuente no la lista. */
+export type StateAt = (station: StationItem, step: number) => StationState | null;
+
+/** Un día entero como lo da la API, a partir de estaciones y de su estado en cada paso. */
+export function dayResponse(
+  source: SourceSummary,
+  day: string,
+  from: string,
+  stations: readonly StationItem[],
+  stateAt: StateAt = (s) => s.state,
+  overrides: Partial<DayResponse> = {},
+): DayResponse {
+  const steps = overrides.steps ?? 288;
+  const elapsed = overrides.elapsed ?? steps;
+  const { id, kind, name, attribution, license, url } = source;
   return {
-    id: s.id,
-    sourceStationId: s.sourceStationId,
-    name: s.name,
-    address: s.address,
-    district: s.district,
-    neighbourhood: s.neighbourhood,
-    longitude: s.longitude,
-    latitude: s.latitude,
-    capacity: s.capacity,
-    altitude: s.altitude,
-    assumedUntil,
-    firstSeenAt: s.firstSeenAt,
-    lastSeenAt: s.lastSeenAt,
+    source: { id, kind, name, attribution, license, url },
+    day,
+    from,
+    stepMinutes: 5,
+    steps,
+    elapsed,
+    toleranceMinutes: source.toleranceMinutes,
+    truncated: false,
+    stations: stations.map((station) => {
+      const attributes: Partial<StationItem> = { ...station };
+      delete attributes.state;
+      delete attributes.metadataAssumed;
+      const series = Array.from({ length: elapsed }, (_, step) => stateAt(station, step));
+      const join = (value: (s: StationState) => string) =>
+        series.map((s) => (s === null ? '-' : value(s))).join('');
+      return {
+        ...(attributes as Omit<StationItem, 'state' | 'metadataAssumed'>),
+        assumedUntil: station.metadataAssumed ? '2100-01-01T00:00:00+00:00' : null,
+        states: join(code),
+        bikes: join((s) => count(s.bikesAvailable)),
+        ebikes: join((s) => count(s.ebikesAvailable)),
+        docks: join((s) => count(s.docksAvailable)),
+      };
+    }),
+    ...overrides,
   };
 }
 
@@ -123,21 +159,4 @@ export function stationsResponse(
     stations,
     ...overrides,
   };
-}
-
-/** Respuesta de la fuente real pedida en un momento del histórico. */
-export function observedResponse(stations: StationItem[]): StationsResponse {
-  return stationsResponse(stations, {
-    source: {
-      id: observedSource.id,
-      kind: 'observed',
-      name: observedSource.name,
-      attribution: observedSource.attribution,
-      license: observedSource.license,
-      url: observedSource.url,
-    },
-    at: '2026-08-20T21:55:02+00:00',
-    atBasis: 'requested',
-    toleranceMinutes: 15,
-  });
 }

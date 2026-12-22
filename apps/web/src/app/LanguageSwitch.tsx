@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { LANG_NAMES, LANGS, t } from '../i18n';
 import { takeRefocus, useLanguage } from '../i18n/language';
+import './LanguageSwitch.css';
 
 /**
- * ES · CA · EN en la cabecera, a la derecha y en su fila bajo el nombre (opción A, elegida el
- * 6-10-2026 entre tres). Cambiar de idioma vuelve a montar la aplicación; lo que va en la URL se
- * conserva.
+ * ES, CA y EN en la cabecera. Cambiar de idioma vuelve a montar la aplicación; lo que va en la URL
+ * se conserva.
  */
 export function LanguageSwitch() {
   const { lang, choose } = useLanguage();

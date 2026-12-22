@@ -5,15 +5,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# La web, con el mismo Node que la CI y sin instalarlo en el servidor. Se compila aparte y se
-# cambia de golpe: nginx no sirve nunca una carpeta a medias.
+# La web, con el mismo Node que la CI y sin instalarlo en el servidor. Se compila aparte: si falla,
+# lo publicado sigue como estaba.
 docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e npm_config_cache=/tmp/npm-cache \
   -v "$PWD:/src" -w /src/apps/web node:24-slim \
   sh -c "npm ci --no-audit --no-fund && npm run build -- --outDir dist-next --emptyOutDir"
-rm -rf apps/web/dist-previous
-if [ -d apps/web/dist ]; then mv apps/web/dist apps/web/dist-previous; fi
-mv apps/web/dist-next apps/web/dist
-rm -rf apps/web/dist-previous
 
 # Base de datos, migraciones y API: reconstruye la imagen si cambió el código y reinicia lo que
 # haga falta.
@@ -33,6 +29,13 @@ for attempt in $(seq 1 30); do
   fi
   sleep 2
 done
+
+# La web nueva, cuando la API que necesita ya responde. De golpe: nginx no sirve nunca una carpeta a
+# medias.
+rm -rf apps/web/dist-previous
+if [ -d apps/web/dist ]; then mv apps/web/dist apps/web/dist-previous; fi
+mv apps/web/dist-next apps/web/dist
+rm -rf apps/web/dist-previous
 
 # Imágenes y capas de compilación que ya no se usan.
 docker image prune -f > /dev/null

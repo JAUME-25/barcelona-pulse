@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using BarcelonaPulse.Api.Features.Ingestion;
+using BarcelonaPulse.Api.Features.Ingestion.BicingLive;
 using BarcelonaPulse.Api.Features.Stations;
 using BarcelonaPulse.Api.Infrastructure;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -11,7 +12,8 @@ namespace BarcelonaPulse.Api.Features.Sources;
 public sealed record IngestionsResponse(SourceRef Source, IReadOnlyList<IngestionItem> Ingestions);
 
 /// <summary>Una ingesta terminada con el periodo que decía cubrir (un día del histórico).</summary>
-/// <param name="Id">Identificador de la ejecución.</param>
+/// <param name="Id">Identificador de la ejecución (de la última, si son varias).</param>
+/// <param name="Runs">Ejecuciones que resume: una, salvo en las instantáneas en directo, que se juntan por día.</param>
 /// <param name="StartedAt">Cuándo empezó.</param>
 /// <param name="FinishedAt">Cuándo acabó.</param>
 /// <param name="Status">Cómo acabó: bien, con incidencias (rechazos o conflictos) o fallida.</param>
@@ -30,6 +32,7 @@ public sealed record IngestionsResponse(SourceRef Source, IReadOnlyList<Ingestio
 /// <param name="Rejections">Rechazos agrupados por tipo de registro y motivo. Se guardan como máximo 1000 por ingesta: los totales son los recuentos de arriba.</param>
 public sealed record IngestionItem(
     long Id,
+    int Runs,
     DateTimeOffset StartedAt,
     DateTimeOffset? FinishedAt,
     IngestionStatus Status,
@@ -63,7 +66,8 @@ public static class IngestionsEndpoints
             .WithSummary("Ingestas terminadas de una fuente: periodo cubierto, recuentos y rechazos por motivo")
             .WithDescription(
                 "Solo las que han terminado y dicen qué periodo cubren (un día del histórico), en orden de periodo. " +
-                "Las purgadas se conservan con la fecha de la purga. Repetir una importación no duplica: sale como repetidas.")
+                "Las purgadas se conservan con la fecha de la purga. Repetir una importación no duplica: sale como repetidas. " +
+                "Las instantáneas del feed en directo (una cada cinco minutos) se suman por día, con su número en `runs`.")
             .ProducesProblem(StatusCodes.Status404NotFound);
         return api;
     }
@@ -89,15 +93,33 @@ public static class IngestionsEndpoints
             .ToListAsync(ct);
         var byRun = rejections.ToLookup(r => r.IngestionRunId);
 
-        var items = runs.Select(r => new IngestionItem(
-            r.Id, r.StartedAt, r.FinishedAt, r.Status, r.CoveredFrom!.Value, r.CoveredTo!.Value,
-            LocalDay.DatesIn(r.CoveredFrom.Value, r.CoveredTo.Value).ToList(), r.PurgedAt,
-            r.StationsReceived, r.StationsRejected, r.StationVersionsCreated,
-            r.ObservationsReceived, r.ObservationsAccepted, r.ObservationsDuplicate, r.ObservationsConflicting, r.ObservationsRejected,
-            byRun[r.Id]
-                .OrderBy(g => g.RecordKind, StringComparer.Ordinal).ThenByDescending(g => g.Count).ThenBy(g => g.Reason, StringComparer.Ordinal)
-                .Select(g => new RejectionGroup(g.RecordKind, g.Reason, g.Count)).ToList())).ToList();
+        var items = runs
+            .GroupBy(r => (Day: LocalDay.DatesIn(r.CoveredFrom!.Value, r.CoveredTo!.Value).First(), r.PurgedAt,
+                Failed: r.Status == IngestionStatus.Failed,
+                // Cada importación del histórico va suelta; las instantáneas en directo, juntas.
+                Alone: r.Adapter == BicingLiveAdapter.AdapterName ? 0 : r.Id))
+            .Select(g => ToItem(g.ToList(), g.SelectMany(r => byRun[r.Id].Select(x => new RejectionGroup(x.RecordKind, x.Reason, x.Count)))))
+            .ToList();
 
         return TypedResults.Ok(new IngestionsResponse(source.ToRef(), items));
+    }
+
+    /// <summary>Una o varias ejecuciones de un mismo periodo, sumadas. Nunca mezcla fallidas con terminadas.</summary>
+    private static IngestionItem ToItem(IReadOnlyList<IngestionRun> runs, IEnumerable<RejectionGroup> rejections)
+    {
+        var from = runs.Min(r => r.CoveredFrom!.Value);
+        var to = runs.Max(r => r.CoveredTo!.Value);
+        return new IngestionItem(
+            runs.Max(r => r.Id), runs.Count, runs.Min(r => r.StartedAt), runs.Max(r => r.FinishedAt),
+            runs.Any(r => r.Status == IngestionStatus.SucceededWithIssues) ? IngestionStatus.SucceededWithIssues : runs[0].Status,
+            from, to, LocalDay.DatesIn(from, to).ToList(), runs[0].PurgedAt,
+            runs.Sum(r => r.StationsReceived), runs.Sum(r => r.StationsRejected), runs.Sum(r => r.StationVersionsCreated),
+            runs.Sum(r => r.ObservationsReceived), runs.Sum(r => r.ObservationsAccepted), runs.Sum(r => r.ObservationsDuplicate),
+            runs.Sum(r => r.ObservationsConflicting), runs.Sum(r => r.ObservationsRejected),
+            rejections
+                .GroupBy(r => (r.RecordKind, r.Reason))
+                .Select(g => new RejectionGroup(g.Key.RecordKind, g.Key.Reason, g.Sum(r => r.Count)))
+                .OrderBy(g => g.RecordKind, StringComparer.Ordinal).ThenByDescending(g => g.Count).ThenBy(g => g.Reason, StringComparer.Ordinal)
+                .ToList());
     }
 }

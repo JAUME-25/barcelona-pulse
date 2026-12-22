@@ -1,6 +1,11 @@
-/* «Contrato de la API» (/contrato.html): una página de lectura, en Fanals, sin mapa. Una columna
+/* «Contrato de la API» (/contrato.html): una página de lectura, sin mapa. Una columna
    de hasta 1040 px; las rutas en tarjetas y los parámetros, respuestas y propiedades en listas
    que caben a 320 px sin tablas. */
+
+body:has(.contract) {
+  overflow: auto;
+  background: var(--paper);
+}
 
 .contract {
   max-width: 1040px;
@@ -15,27 +20,43 @@
 }
 
 .contract-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
   padding-bottom: 16px;
   border-bottom: 1px solid var(--line);
 }
 
-.contract-head .brand__name a {
-  color: inherit;
+.contract-head__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.1875rem;
+  font-weight: 760;
+  font-stretch: 112%;
+}
+
+.contract-head__brand a {
   text-decoration: none;
 }
 
-.contract-head .brand__name a:hover {
-  color: var(--accent);
+.contract a {
+  color: var(--ink);
+  text-underline-offset: 0.18em;
 }
 
-.contract a {
-  color: var(--accent);
+.contract a:hover {
+  text-decoration-thickness: 2px;
 }
 
 .contract-main h1 {
-  margin: 28px 0 8px;
-  font-size: 2rem;
-  line-height: 1.1;
+  margin: 28px 0 12px;
+  font-size: clamp(2.25rem, 7vw, 4rem);
+  font-weight: 800;
+  font-stretch: 125%;
+  letter-spacing: -0.03em;
+  line-height: 0.98;
 }
 
 .contract-lead {
@@ -63,10 +84,8 @@
 .contract-main h4 {
   margin: 16px 0 6px;
   color: var(--ink-2);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: 0.9375rem;
+  font-weight: 650;
 }
 
 .contract code {
@@ -82,6 +101,7 @@
 
 .contract-rules li {
   margin: 6px 0;
+  list-style: disc;
 }
 
 /* Índice */
@@ -101,16 +121,15 @@
 }
 
 .contract-index a:hover code {
-  color: var(--accent);
+  text-decoration: underline;
 }
 
 /* Rutas */
 .contract-endpoint {
   margin: 14px 0 26px;
   padding: 14px 16px 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--panel-2);
+  border-radius: 8px;
+  background: var(--paper-2);
 }
 
 .contract-endpoint__title {
@@ -125,18 +144,17 @@
   display: inline-block;
   min-width: 46px;
   padding: 2px 8px;
-  border-radius: 6px;
+  border-radius: 3px;
   background: var(--ink);
-  color: var(--panel-solid);
+  color: var(--paper);
   font-size: 0.8125rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
   text-align: center;
 }
 
 .contract-method--post {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--available);
+  color: var(--on-available);
 }
 
 .contract-method--small {
@@ -199,14 +217,15 @@
 .contract-badge {
   padding: 1px 8px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: 3px;
   color: var(--ink-2);
   font-size: 0.75rem;
 }
 
 .contract-badge--required {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--ink);
+  color: var(--ink);
+  font-weight: 650;
 }
 
 .contract-type {
@@ -214,7 +233,6 @@
 }
 
 a.contract-type {
-  color: var(--accent);
   text-decoration: underline dotted;
   text-underline-offset: 3px;
 }

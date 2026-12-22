@@ -63,24 +63,3 @@ export function summarizeByDistrict(stations: readonly StationItem[]): DistrictR
     return b.stations - a.stations || a.name.localeCompare(b.name, 'es');
   });
 }
-
-/** La suma de todas las filas: la ciudad entera en ese momento. */
-export function totalRow(rows: readonly DistrictRow[]): DistrictRow {
-  const total: DistrictRow = {
-    key: '*',
-    name: t().districts.all,
-    stations: 0,
-    known: 0,
-    empty: 0,
-    full: 0,
-    unknown: 0,
-  };
-  for (const r of rows) {
-    total.stations += r.stations;
-    total.known += r.known;
-    total.empty += r.empty;
-    total.full += r.full;
-    total.unknown += r.unknown;
-  }
-  return total;
-}

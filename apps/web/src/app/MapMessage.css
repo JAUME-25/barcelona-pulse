@@ -1,0 +1,11 @@
+.map-message {
+  position: absolute;
+  bottom: calc(var(--map-bottom) + 30px);
+  left: var(--gutter);
+  z-index: 4;
+  max-width: 380px;
+  padding: 10px 14px;
+  border-radius: 5px;
+  /* Solo informa: los toques son para el mapa que tiene debajo. */
+  pointer-events: none;
+}

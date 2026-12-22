@@ -103,9 +103,9 @@ public static class CommandLine
                     Console.WriteLine(pending.Count == 0
                         ? "Base de datos al día: ninguna migración pendiente."
                         : $"Migraciones aplicadas: {string.Join(", ", pending)}");
-                    // La primera vez tras la migración del resumen (ADR 0015), para que la API
-                    // arranque con la línea temporal entera. Después lo mantienen ingesta y purga.
-                    foreach (var rebuilt in await TimelineSummaries.RebuildMissingAsync(db, ct))
+                    // La primera vez tras la migración de un resumen (ADR 0015 y 0017), para
+                    // que la API arranque con ellos enteros. Después lo mantienen ingesta y purga.
+                    foreach (var rebuilt in await HistorySummaries.RebuildMissingAsync(db, ct))
                     {
                         PrintRebuild(rebuilt);
                     }
@@ -126,7 +126,7 @@ public static class CommandLine
 
                     foreach (var source in chosen)
                     {
-                        PrintRebuild(await TimelineSummaries.RebuildAsync(db, source, ct));
+                        PrintRebuild(await HistorySummaries.RebuildAsync(db, source, ct));
                     }
 
                     return 0;
@@ -373,9 +373,9 @@ public static class CommandLine
         return result;
     }
 
-    private static void PrintRebuild(TimelineSummaryRebuild rebuilt) => Console.WriteLine(rebuilt.From is { } from
-        ? $"Resumen de la línea temporal de '{rebuilt.SourceId}': del {from:yyyy-MM-dd} al {rebuilt.To:yyyy-MM-dd} (UTC) en {rebuilt.Elapsed.TotalSeconds:0.0} s."
-        : $"Resumen de la línea temporal de '{rebuilt.SourceId}': sin observaciones, nada que calcular.");
+    private static void PrintRebuild(HistoryRebuild rebuilt) => Console.WriteLine(rebuilt.From is { } from
+        ? $"Resúmenes del histórico de '{rebuilt.SourceId}': del {from:yyyy-MM-dd} al {rebuilt.To:yyyy-MM-dd} (UTC) en {rebuilt.Elapsed.TotalSeconds:0.0} s."
+        : $"Resúmenes del histórico de '{rebuilt.SourceId}': sin observaciones, nada que calcular.");
 
     private static string FormatPeriod(IngestionRun run) =>
         run.PeriodFrom is { } from && run.PeriodTo is { } to

@@ -1,0 +1,69 @@
+/*
+ * Los tokens de «Maqueta», de día y de noche. La interfaz sigue a la luz del mapa: cuando el suelo
+ * de la maqueta se oscurece, todo pasa a noche a la vez (`data-scheme`, lo pone la aplicación).
+ * Los colores de estado son los de `src/app/theme.ts`, que usa el mapa.
+ */
+:root {
+  --font: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
+
+  --paper: #ffffff;
+  --paper-2: #edf1f8;
+  --paper-3: #dde5f1;
+  --ink: #0b1a3a;
+  --ink-2: #3f4f76;
+  --ink-3: #5b6a90;
+  --line: #d3dcea;
+  --halo: #f3f6fb;
+  --focus: #1d5fe0;
+  --shadow: 0 1px 2px rgb(11 26 58 / 12%), 0 12px 32px -12px rgb(11 26 58 / 28%);
+
+  --available: #ffb400;
+  --few: #f0600e;
+  --empty: #c4103c;
+  --full: #6d3be8;
+  --out: #6b7890;
+  --unknown: #8694ad;
+  --on-available: #0b1a3a;
+  --on-empty: #ffffff;
+  --on-full: #ffffff;
+
+  --cover: #0f8fa3;
+  --cover-bright: #00a9bd;
+  --cover-ink: #0a6272;
+
+  --gutter: 20px;
+  --side: 376px;
+  --horizon: 148px;
+  --masthead: 64px;
+
+  color-scheme: light;
+}
+
+:root[data-scheme='night'] {
+  --paper: #101c40;
+  --paper-2: #1a2853;
+  --paper-3: #26376b;
+  --ink: #eaf0ff;
+  --ink-2: #b9c6ea;
+  --ink-3: #97a6d3;
+  --line: #2b3b70;
+  --halo: #0c1634;
+  --focus: #8fb6ff;
+  --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 14px 36px -10px rgb(0 0 0 / 60%);
+
+  --available: #ffd04d;
+  --few: #ff7f2b;
+  --empty: #f4366f;
+  --full: #9f86ff;
+  --out: #7f8db0;
+  --unknown: #8c9ac2;
+  --on-available: #0b1a3a;
+  --on-empty: #0b1a3a;
+  --on-full: #0b1a3a;
+
+  --cover: #26a9b8;
+  --cover-bright: #7fe3ea;
+  --cover-ink: #a5eef3;
+
+  color-scheme: dark;
+}

@@ -1,0 +1,40 @@
+.share-link__button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 560;
+}
+
+.share-link__button:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.24em;
+}
+
+.share-link {
+  position: relative;
+}
+
+.share-link__notice:not(:empty) {
+  position: absolute;
+  top: calc(100% + 16px);
+  right: -8px;
+  width: max-content;
+  max-width: 260px;
+  padding: 8px 12px;
+  border-radius: 5px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.875rem;
+}
+
+.share-link__url {
+  position: absolute;
+  top: calc(100% + 76px);
+  right: -8px;
+  width: 260px;
+  height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--paper);
+}

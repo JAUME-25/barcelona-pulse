@@ -9,6 +9,9 @@ export default defineConfig({
   outputDir: './test-results',
   fullyParallel: true,
   reporter: [['list']],
+  // Varios navegadores pintan el mapa a la vez, sin tarjeta gráfica, y la API calcula las coberturas de
+  // dos en dos: con todo en marcha, una tarda más de 3 s. Los 5 s por defecto iban justos.
+  expect: { timeout: 12_000 },
   use: {
     baseURL,
     locale: 'es-ES',

@@ -1,4 +1,4 @@
-/* Base común. Los colores y la tipografía llegan como variables desde src/app/theme.ts. */
+/* Base común de la aplicación y de la página del contrato. */
 
 *,
 *::before,
@@ -13,19 +13,38 @@ html {
 
 body {
   margin: 0;
-  font-family: var(--font-ui, system-ui, sans-serif);
-  font-size: 1.0625rem;
-  line-height: 1.45;
-  color: var(--ink, #14213d);
-  background: var(--bg, #e9edf1);
+  font-family: var(--font);
+  font-size: 1rem;
+  font-weight: 420;
+  line-height: 1.42;
+  color: var(--ink);
+  background: var(--paper-2);
   -webkit-font-smoothing: antialiased;
 }
 
 h1,
 h2,
-h3 {
-  font-weight: var(--heading-weight, 700);
-  letter-spacing: var(--heading-tracking, 0);
+h3,
+h4 {
+  margin: 0;
+  font-weight: 700;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+p,
+ul,
+ol,
+dl,
+dd,
+figure {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
 }
 
 button,
@@ -35,8 +54,17 @@ select {
   color: inherit;
 }
 
+button {
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.18em;
+}
+
 :focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -45,7 +73,7 @@ select {
 }
 
 code {
-  font-size: 0.85em;
+  font-size: 0.88em;
   overflow-wrap: anywhere;
 }
 
@@ -61,32 +89,174 @@ code {
   border: 0;
 }
 
-/* Si algo falla al pintar la aplicación (ErrorBoundary). */
-.app-crash {
-  width: min(460px, calc(100% - 32px));
-  margin: 20vh auto 0;
-  padding: 22px 26px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--panel);
-  box-shadow: var(--panel-shadow);
+/* Lo primero que se ve va arriba del todo, aunque antes haya un título solo para lectores. */
+.visually-hidden:first-child + * {
+  margin-top: 0 !important;
 }
 
-.app-crash p {
-  margin: 0 0 16px;
+/*
+ * El chaflán: las esquinas cortadas de las manzanas del Eixample. Donde el navegador aún no tiene
+ * `corner-shape`, una esquina redondeada pequeña.
+ */
+.chamfer,
+.button,
+.icon-button,
+.field {
+  border-radius: 5px;
+}
+
+@supports (corner-shape: bevel) {
+  .chamfer {
+    border-radius: 14px;
+    corner-shape: bevel;
+  }
+
+  .button,
+  .icon-button,
+  .field {
+    border-radius: 8px;
+    corner-shape: bevel;
+  }
+}
+
+.surface {
+  background: var(--paper);
+  color: var(--ink);
+  filter: drop-shadow(0 1px 1px rgb(11 26 58 / 14%)) drop-shadow(0 10px 22px rgb(11 26 58 / 14%));
 }
 
 .button {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  gap: 8px;
   min-height: 40px;
   padding: 0 16px;
-  border: 1px solid var(--accent);
-  border-radius: var(--radius);
-  background: var(--accent);
-  color: var(--accent-ink);
+  border: 0;
+  background: var(--paper-2);
+  color: var(--ink);
   font-weight: 600;
-  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 120ms;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--paper-3);
+}
+
+.button:disabled {
+  color: var(--ink-3);
+  cursor: default;
+}
+
+.button--strong {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.button--strong:hover:not(:disabled) {
+  background: var(--ink-2);
+}
+
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: var(--paper);
+  color: var(--ink);
+  transition: background-color 120ms;
+}
+
+.icon-button:hover:not(:disabled) {
+  background: var(--paper-2);
+}
+
+.icon-button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.link-button:hover {
+  text-decoration-thickness: 2px;
+}
+
+.field {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  background: var(--paper-2);
+  color: var(--ink);
+}
+
+select.field {
+  padding-right: 8px;
+}
+
+/* Elegir uno entre pocos, en fila. */
+.segments {
+  display: flex;
+  padding: 3px;
+  border-radius: 5px;
+  background: var(--paper-2);
+}
+
+.segments button {
+  flex: 1 1 auto;
+  min-height: 36px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  font-weight: 560;
+  white-space: nowrap;
+}
+
+.segments button:hover {
+  color: var(--ink);
+}
+
+.segments button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 650;
+}
+
+.segments button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.note {
+  color: var(--ink-3);
+  font-size: 0.875rem;
+}
+
+/* Si algo falla al pintar la aplicación (ErrorBoundary). */
+.app-crash {
+  width: min(460px, calc(100% - 32px));
+  margin: 20vh auto 0;
+  padding: 24px 28px;
+  background: var(--paper);
+}
+
+.app-crash p {
+  margin: 0 0 16px;
 }
 
 @media (prefers-reduced-motion: reduce) {

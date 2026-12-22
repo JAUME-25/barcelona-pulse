@@ -1,12 +1,12 @@
 import { t } from '../../i18n';
-import { formatLocalDay } from '../history/time';
+import { ChangeGlyph } from '../stations/ColumnGlyph';
 import { stationName } from '../stations/names';
+import '../stations/StationList.css';
 import {
   clocksAfter,
   clocksBefore,
   signed,
   signedDecimal,
-  storyDistricts,
   type Balance,
   type BalanceBand,
   type BalanceRow,
@@ -48,8 +48,8 @@ function Bars({ rows }: { rows: readonly BarRow[] }) {
               />
             </span>
             <span className={`balance-bars__value balance-bars__value--${kind}`}>
-              {m.perStation(signedDecimal(r.perStation))}
-              <small>{m.districtMeta(r.stations, signed(r.net))}</small>
+              <small>{m.net(signed(r.net))}</small>
+              {signedDecimal(r.perStation)}
             </span>
           </li>
         );
@@ -66,17 +66,11 @@ function bandName(band: BalanceBand): string {
 }
 
 interface BalancePanelProps {
-  days: readonly string[];
-  day: string;
   from: string;
   to: string;
-  onDay: (day: string) => void;
   onFrom: (clock: string) => void;
   onTo: (clock: string) => void;
-  /** Null mientras llega el momento de partida. */
-  balance: Balance | null;
-  failed: boolean;
-  onRetry: () => void;
+  balance: Balance;
   selectedId: number | null;
   onSelect: (id: number) => void;
 }
@@ -109,15 +103,19 @@ function Row({
           onSelect(station.id);
         }}
       >
+        <ChangeGlyph kind={delta !== null && delta < 0 ? 'loss' : 'gain'} />
         <span className="station-list__text">
           <span className="station-list__name" lang="ca" translate="no">
             {stationName(station)}
           </span>
           <span className="station-list__summary">
             {place !== null && (
-              <span lang="ca" translate="no">
-                {place} ·{' '}
-              </span>
+              <>
+                <span lang="ca" translate="no">
+                  {place}
+                </span>
+                {', '}
+              </>
             )}
             <span className="balance__arrow">
               {m.place(row.before ?? 0, row.after ?? 0, station.capacity)}
@@ -127,11 +125,7 @@ function Row({
         </span>
         <span className="station-list__figures">
           <span className="station-list__figure">
-            <span
-              className={`station-list__number balance__num balance__num--${delta !== null && delta < 0 ? 'loss' : 'gain'}`}
-            >
-              {signed(delta ?? 0)}
-            </span>
+            <span className="station-list__number">{signed(delta ?? 0)}</span>
             <span className="station-list__unit">{m.unit}</span>
           </span>
         </span>
@@ -141,48 +135,26 @@ function Row({
 }
 
 /**
- * El panel de «Balance»: el día y las dos horas, los totales, los distritos con barras
+ * El panel de «Cambios»: las dos horas, los totales, los distritos con barras
  * divergentes (por estación, para comparar distritos de distinto tamaño) y las estaciones que
  * más se llenan y más se vacían. Cada estación abre su ficha del segundo momento.
  */
 export function BalancePanel({
-  days,
-  day,
   from,
   to,
-  onDay,
   onFrom,
   onTo,
   balance,
-  failed,
-  onRetry,
   selectedId,
   onSelect,
 }: BalancePanelProps) {
   const m = t().balance;
-  const story = balance === null ? null : storyDistricts(balance.districts);
 
   return (
     <section className="balance" aria-label={m.title}>
       <h2 className="visually-hidden">{m.title}</h2>
       <div className="balance__when">
-        <label className="list-order">
-          <span>{m.day}</span>
-          <select
-            className="balance__day"
-            value={day}
-            onChange={(e) => {
-              onDay(e.target.value);
-            }}
-          >
-            {days.map((d) => (
-              <option key={d} value={d}>
-                {formatLocalDay(d)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <span className="balance__range list-order">
+        <span className="balance__range">
           <label>
             <span>{m.from} </span>
             <select
@@ -219,29 +191,18 @@ export function BalancePanel({
       </div>
       <p className="balance__hint">{m.hint(from, to)}</p>
 
-      {failed ? (
-        <div className="panel-status" role="alert">
-          <p>{m.failed}</p>
-          <button type="button" className="button" onClick={onRetry}>
-            {t().app.retry}
-          </button>
-        </div>
-      ) : balance === null ? (
-        <p className="panel-status" role="status">
-          {m.loading}
-        </p>
-      ) : balance.known === 0 ? (
-        <p className="panel-status" role="status">
-          {m.none}
-        </p>
+      {balance.known === 0 ? (
+        <p role="status">{m.none}</p>
       ) : (
         <>
           <div className="balance__totals">
-            <div className="balance__total balance__total--gain">
+            <div className="balance__total">
+              <ChangeGlyph kind="gain" size={34} />
               <span className="balance__big">{signed(balance.gained)}</span>
               <span className="balance__what">{m.gained(balance.counts.gain)}</span>
             </div>
-            <div className="balance__total balance__total--loss">
+            <div className="balance__total">
+              <ChangeGlyph kind="loss" size={34} />
               <span className="balance__big">{signed(balance.lost)}</span>
               <span className="balance__what">{m.lost(balance.counts.loss)}</span>
             </div>
@@ -255,12 +216,10 @@ export function BalancePanel({
               balance.bikesAfter,
             )}
           </p>
-          {story !== null && (story.gainers.length > 0 || story.losers.length > 0) && (
-            <p className="balance__story">{m.story(story.gainers, story.losers)}</p>
-          )}
           {balance.districts.length > 0 && (
             <>
               <h3 className="balance__h">{m.byDistrict}</h3>
+              <p className="balance__hint">{m.perStation}</p>
               <Bars rows={balance.districts.map((d) => ({ ...d, lang: 'ca' }))} />
             </>
           )}

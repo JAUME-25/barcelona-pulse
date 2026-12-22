@@ -14,7 +14,7 @@ export type VersionChange =
   | { kind: 'altitude'; from: number; to: number };
 
 /** Una versión nueva: desde cuándo rige y qué cambió respecto a la anterior. */
-export interface VersionStep {
+interface VersionStep {
   at: string;
   changes: VersionChange[];
 }

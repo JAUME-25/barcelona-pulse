@@ -1,1005 +1,552 @@
 /*
- * Fanals. Móvil primero: cabecera, mapa, leyenda y panel apilados.
- * Escritorio: el mapa ocupa la ventana; panel flotante a la izquierda y leyenda abajo a la derecha.
+ * El mapa ocupa todo; lo demás se apoya en él. En escritorio: marca y lentes arriba, titular a la
+ * izquierda, panel a la derecha y el día abajo, de borde a borde. En el teléfono, el mando es una
+ * hoja que sube desde abajo.
  */
 .app {
-  display: flex;
-  flex-direction: column;
-  min-height: 100dvh;
+  position: fixed;
+  inset: 0;
+  /* `clip` y no `hidden`: con `hidden`, enfocar algo de la hoja del móvil desplazaba la aplicación. */
+  overflow: clip;
+  background: #cfe0ef;
+
+  /* Hasta dónde llega el mapa por abajo: ahí se apoyan las atribuciones y las herramientas. */
+  --map-bottom: var(--horizon);
 }
 
-.panel-head,
-.panel-body {
-  position: relative;
-  z-index: 2;
-  background: var(--panel);
-  color: var(--ink);
+.app[data-lens='coverage'] {
+  --map-bottom: 0px;
 }
 
-.panel-head {
-  padding: 16px 16px 14px;
-  border-bottom: 1px solid var(--line);
+:root[data-scheme='night'] .app {
+  background: #0b1534;
 }
 
-.panel-body {
-  flex: 1;
-  padding: 0 16px 40px;
-}
-
-.map-area {
-  position: relative;
-  z-index: 0;
-  background: var(--bg);
-}
-
-/* En móvil, el marco mide lo que el mapa: el sello, los avisos y «Cerca de mí» se colocan en él. */
-.map-frame {
-  position: relative;
-}
-
-.map-area .station-map {
-  position: relative;
-  height: 54dvh;
-  min-height: 320px;
-}
-
-.app[data-map='unavailable'] .map-area .station-map {
-  display: none;
-}
-
-/* Leyenda: en móvil, bajo el mapa. */
-.map-legend {
-  padding: 12px 16px 14px;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  background: var(--panel-solid);
-}
-
-@media (min-width: 768px) {
-  .app {
-    display: grid;
-    height: 100dvh;
-    min-height: 0;
-    padding: 16px;
-    grid-template-columns: minmax(360px, 420px) minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-    grid-template-areas:
-      'head .'
-      'body .';
-  }
-
-  .panel-head,
-  .panel-body {
-    border: 1px solid var(--line);
-    backdrop-filter: blur(12px);
-    box-shadow: var(--panel-shadow);
-  }
-
-  .panel-head {
-    grid-area: head;
-    padding: 22px 26px 18px;
-    border-radius: var(--radius) var(--radius) 0 0;
-  }
-
-  .panel-body {
-    grid-area: body;
-    overflow-y: auto;
-    padding: 0 26px 32px;
-    border-top: 0;
-    border-radius: 0 0 var(--radius) var(--radius);
-  }
-
-  .map-area {
-    grid-row: 1 / -1;
-    grid-column: 1 / -1;
-    margin: -16px;
-  }
-
-  /* En escritorio el mapa llena el área entera: el marco no delimita nada. */
-  .map-frame {
-    position: static;
-  }
-
-  .map-area .station-map {
-    position: absolute;
-    inset: 0;
-    height: auto;
-    min-height: 0;
-  }
-
-  /* Sin pasar de los controles del mapa (zoom y «Vista 3D», hasta unos 150 px): si la ventana es
-     baja, la leyenda se desplaza dentro. */
-  .map-legend {
-    position: absolute;
-    right: 12px;
-    bottom: 40px;
-    z-index: 2;
-    width: 280px;
-    max-height: calc(100% - 40px - 160px);
-    overflow-y: auto;
-    padding: 14px 16px 12px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--panel);
-    backdrop-filter: blur(12px);
-    box-shadow: var(--panel-shadow);
-  }
-
-  .app[data-map='unavailable'] .map-legend {
-    position: static;
-    width: auto;
-    max-width: 420px;
-    margin: 0 auto 24px;
-  }
-}
-
-/* Cabecera: la marca y el idioma, en brand.css (también los usa la página del contrato). */
-.source-picker {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin-top: 14px;
-}
-
-/* El nombre de la fuente es largo: el selector se ajusta al panel en vez de desbordarlo. */
-.source-picker select {
-  flex: 1 1 auto;
-  min-width: 0;
-  max-width: 100%;
-  min-height: 40px;
-  padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--panel-solid);
-  text-overflow: ellipsis;
-}
-
-.source-notice {
-  margin-top: 16px;
-}
-
-.source-notice p {
-  margin: 0;
-}
-
-.source-notice--demo {
-  padding: 12px 14px;
-  border: 1px solid color-mix(in srgb, var(--demo) 55%, transparent);
-  border-radius: var(--radius);
-  background: var(--demo-bg);
-}
-
-.source-notice__lead {
-  font-size: 1rem;
-  line-height: 1.4;
-}
-
-.source-notice__badge {
-  display: inline-block;
-  margin-right: 8px;
-  padding: 0 8px;
-  border-radius: 4px;
-  background: var(--demo);
-  color: var(--demo-ink);
-  font-weight: 700;
-}
-
-.source-notice__moment {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 8px;
-  margin-top: 10px !important;
-}
-
-.source-notice__label {
-  flex-basis: 100%;
-  color: var(--ink-2);
-  font-size: 0.9375rem;
-}
-
-.source-notice__time {
-  font-size: 1.25rem;
-  line-height: 1.25;
-}
-
-.source-notice__time strong {
-  font-weight: 700;
-}
-
-.source-notice__tz {
-  color: var(--ink-2);
-  font-size: 0.9375rem;
-}
-
-/* El crédito que pide la licencia, legible pero discreto: no es lo primero que hay que leer. */
-.source-notice__credit {
-  margin-top: 8px !important;
-  color: var(--ink-2);
-  font-size: 0.8125rem;
-  line-height: 1.35;
-}
-
-/* «Qué muestra y qué no» y «Copiar enlace» en una línea; el aviso de copiado y el campo con la
-   URL (si el navegador no deja copiar) caen debajo. */
-.source-notice__links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 18px;
-  align-items: baseline;
-  margin-top: 10px !important;
-}
-
-/* «Cerca de mí» sobre el mapa, solo en el teléfono (8-10-2026): en el panel quedaba a más de
-   una pantalla del mapa. Abajo a la izquierda, por encima de la atribución del mapa base; el
-   aviso (sin permiso, fuera de Barcelona…) sale encima del botón. */
-.map-locate {
+/* --- Cabecera --------------------------------------------------------------------------------- */
+.masthead {
   position: absolute;
-  bottom: 44px;
-  left: 10px;
-  z-index: 2;
-  display: grid;
-  gap: 6px;
-  justify-items: start;
-  max-width: calc(100% - 20px);
-}
-
-.map-locate__button {
-  display: inline-flex;
-  gap: 7px;
+  inset: 0 0 auto;
+  z-index: 5;
+  display: flex;
   align-items: center;
-  min-height: 38px;
-  padding: 0 14px 0 12px;
-  border: 1px solid var(--accent);
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-weight: 600;
-  box-shadow: var(--panel-shadow);
-  cursor: pointer;
+  justify-content: space-between;
+  height: var(--masthead);
+  padding: 0 var(--gutter);
+  pointer-events: none;
 }
 
-.map-locate__button:disabled {
-  opacity: 0.7;
-  cursor: default;
+.masthead > * {
+  pointer-events: auto;
 }
 
-.map-locate__notice {
-  margin: 0;
-  padding: 8px 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--panel);
-  color: var(--ink);
-  font-size: 0.875rem;
-  line-height: 1.35;
-  box-shadow: var(--panel-shadow);
+.masthead h1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.1875rem;
+  font-weight: 760;
+  font-stretch: 112%;
+  letter-spacing: -0.01em;
 }
 
-/* A 320 px la atribución del mapa base ocupa dos líneas: el botón sube para no pisarla. */
-@media (max-width: 359px) {
-  .map-locate {
-    bottom: 64px;
+.masthead__tools {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 6px 0 16px;
+  gap: 16px;
+  border-radius: 5px;
+  background: var(--paper);
+  font-size: 0.9375rem;
+}
+
+.masthead__about {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 560;
+}
+
+.masthead__about:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.24em;
+}
+
+.masthead__trip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 40px;
+  margin: 0 auto 0 18px;
+  padding: 0 14px 0 8px;
+  border-radius: 5px;
+  background: var(--paper);
+  font-size: 0.9375rem;
+  font-weight: 620;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.masthead__trip:hover {
+  background: var(--paper-2);
+}
+
+/* --- Lentes ----------------------------------------------------------------------------------- */
+.lens-tabs {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 6;
+  display: flex;
+  padding: 4px;
+  border-radius: 7px;
+  background: var(--ink);
+  color: var(--paper);
+  translate: -50% 0;
+}
+
+.lens-tabs button {
+  height: 34px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  font-weight: 620;
+  transition: background-color 120ms;
+}
+
+@media (hover: hover) {
+  .lens-tabs button:hover {
+    background: color-mix(in srgb, var(--paper) 16%, transparent);
   }
 }
 
-@media (min-width: 768px) {
-  .map-locate {
+.lens-tabs button[aria-current],
+.lens-tabs button[aria-current]:hover {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.lens-tabs button:focus-visible {
+  outline-offset: 0;
+}
+
+/* --- Titular ---------------------------------------------------------------------------------- */
+.headline {
+  position: absolute;
+  top: calc(var(--masthead) + 14px);
+  left: var(--gutter);
+  z-index: 3;
+  width: min(430px, 34vw);
+  pointer-events: none;
+}
+
+/* Bruma: el mapa se aclara (o se oscurece, de noche) detrás de las letras. */
+.headline::before,
+.story::before {
+  position: absolute;
+  inset: -110px -150px -70px -120px;
+  z-index: -1;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--halo) 94%, transparent) 30%,
+    color-mix(in srgb, var(--halo) 72%, transparent) 56%,
+    transparent
+  );
+  content: '';
+}
+
+.headline > *,
+.headline__copy > * {
+  text-shadow:
+    0 0 1px var(--halo),
+    0 0 6px var(--halo),
+    0 0 18px var(--halo),
+    0 0 30px var(--halo);
+}
+
+.headline button,
+.headline .hypothetical-badge {
+  text-shadow: none;
+  pointer-events: auto;
+}
+
+.headline__big {
+  margin-left: -0.04em;
+  font-size: clamp(4.25rem, 8.4vw, 8rem);
+  font-weight: 800;
+  font-stretch: 125%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.045em;
+  line-height: 0.88;
+  white-space: nowrap;
+}
+
+.headline__range {
+  display: block;
+  font-size: 0.56em;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+
+.headline__range small {
+  margin: 0 0.26em;
+  font-size: 0.5em;
+  font-weight: 640;
+  font-stretch: 100%;
+  letter-spacing: 0;
+}
+
+.headline__day {
+  margin-top: 14px;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.headline__day span {
+  display: block;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  font-weight: 520;
+}
+
+.headline__text {
+  max-width: 24em;
+  margin-top: 10px;
+  font-size: 1.1875rem;
+  font-weight: 520;
+  line-height: 1.34;
+  text-wrap: pretty;
+}
+
+.headline__sub {
+  margin-top: 10px;
+}
+
+.headline__story {
+  margin-top: 18px;
+}
+
+/* --- Herramientas del mapa -------------------------------------------------------------------- */
+.map-tools {
+  position: absolute;
+  right: calc(var(--side) + 28px);
+  bottom: calc(var(--map-bottom) + 16px);
+  z-index: 3;
+  display: grid;
+  gap: 1px;
+}
+
+.map-tools .icon-button:nth-child(3) {
+  margin-top: 6px;
+}
+
+/* --- Mando ------------------------------------------------------------------------------------ */
+.deck {
+  display: contents;
+}
+
+.deck .day-bar {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 4;
+  height: var(--horizon);
+}
+
+.day-bar__typical {
+  max-width: 120px;
+  font-weight: 640;
+  line-height: 1.2;
+}
+
+.panel {
+  position: absolute;
+  top: calc(var(--masthead) + 8px);
+  right: 12px;
+  z-index: 3;
+  width: var(--side);
+  max-height: calc(100% - var(--masthead) - var(--horizon) - 24px);
+  padding: 18px 18px 0;
+  overflow: auto;
+  border-radius: 7px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--paper-3) transparent;
+}
+
+.app[data-lens='coverage'] .panel {
+  max-height: calc(100% - var(--masthead) - 24px);
+}
+
+.panel__status {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  padding: 8px 0 18px;
+}
+
+/* Mientras se cuenta el día, el escenario se queda solo. */
+.app[data-story] .panel,
+.app[data-story] .map-tools {
+  visibility: hidden;
+}
+
+@media (max-width: 1180px) and (min-width: 768px) {
+  .masthead h1 span {
+    display: none;
+  }
+
+  /* Solo la flecha: el nombre lo lee quien no la ve. */
+  .masthead__trip {
+    width: 40px;
+    margin-left: 8px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .masthead__trip span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .lens-tabs {
+    left: 112px;
+    translate: none;
+  }
+
+  .headline__big {
+    font-size: 4.5rem;
+  }
+
+  .headline__text {
+    font-size: 1.0625rem;
+  }
+
+  .app {
+    --side: 330px;
+  }
+}
+
+/* Con menos sitio, «Qué muestra y qué no» se abre desde el pie del panel. */
+@media (max-width: 960px) and (min-width: 768px) {
+  .masthead__about {
     display: none;
   }
 }
 
-/* Estados del panel */
-.panel-status {
-  margin: 20px 0;
-}
-
-.panel-status p {
-  margin: 0 0 12px;
-}
-
-.panel-status__hint {
-  color: var(--ink-2);
-}
-
-/* Búsqueda fija arriba del panel, en la lista y en el detalle. */
-.panel-tools {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  margin: 0 -16px;
-  padding: 14px 16px 12px;
-  border-bottom: 1px solid var(--line);
-  background: var(--panel-solid);
-}
-
-@media (min-width: 768px) {
-  .panel-tools {
-    margin: 0 -26px;
-    padding: 18px 26px 14px;
+@media (max-height: 760px) and (min-width: 768px) {
+  .headline__big {
+    font-size: clamp(3.5rem, 7vw, 6rem);
   }
 }
 
-.search__label {
-  display: block;
-  margin-bottom: 6px;
-  color: var(--ink-2);
-  font-size: 0.9375rem;
-}
-
-.search__input {
-  width: 100%;
-  min-height: 46px;
-  padding: 8px 14px;
-  border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
-  border-radius: var(--radius);
-  background: rgba(255, 255, 255, 0.04);
-  font-size: 1.0625rem;
-}
-
-/* El campo y «Cerca de mí» en la misma línea; a 320 px el botón se queda estrecho pero entero. */
-.search__row {
-  display: flex;
-  gap: 8px;
-  align-items: stretch;
-}
-.search__row .search__input {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-.search__near {
-  flex: 0 0 auto;
-  white-space: nowrap;
-}
-.search__notice {
-  margin: 6px 0 0;
-  color: var(--ink-2);
-  font-size: 0.9375rem;
-}
-
-/* Lo que el enlace pedía y no se puede enseñar, o lo que la API recortó: se dice, no se calla.
-   En la misma caja que el aviso de procedencia. */
-.link-notice {
-  margin: 0 0 12px;
-  padding: 8px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--panel-2);
-  color: var(--ink-2);
-  font-size: 0.9375rem;
-}
-.link-notice p {
-  margin: 0;
-}
-.link-notice p + p {
-  margin-top: 4px;
-}
-
-/* Los cambios de atributos de la estación, plegados: una línea si no interesan. */
-.station-detail__changes {
-  margin-top: 14px;
-  font-size: 0.9375rem;
-}
-.station-detail__changes summary {
-  color: var(--accent);
-  font-weight: 600;
-  cursor: pointer;
-}
-.station-detail__change-list {
-  margin: 6px 0 0;
-  padding-left: 18px;
-  color: var(--ink-2);
-}
-.station-detail__change-list li + li {
-  margin-top: 4px;
-}
-
-.search__input::placeholder {
-  color: var(--ink-2);
-}
-
-/* Recuento a la izquierda y el orden de la lista a la derecha; a 320 px caben en una línea. */
-.panel-tools__row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 12px;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 8px;
-}
-
-.panel-tools__count {
-  margin: 0;
-  color: var(--ink-2);
-  font-size: 0.9375rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.list-order {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  color: var(--ink-2);
-  font-size: 0.9375rem;
-}
-.list-order select {
-  min-height: 34px;
-  padding: 0 8px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--panel-solid);
-  color: var(--ink);
-  font: inherit;
-}
-
-/* Título de la lista y, a la derecha, «Solo las del mapa». */
-.list-head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  align-items: baseline;
-  justify-content: space-between;
-  margin: 20px 0 4px;
-}
-.list-title {
-  margin: 0;
-  font-size: 1.25rem;
-}
-.list-scope {
-  display: inline-flex;
-  gap: 8px;
-  align-items: center;
-  min-height: 32px;
-  color: var(--ink-2);
-  font-size: 0.9375rem;
-  cursor: pointer;
-}
-.list-scope input {
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  accent-color: var(--accent);
-}
-
-/* Leyenda y filtros */
-.availability-filter__set {
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.availability-filter__legend {
-  margin-bottom: 6px;
-  padding: 0;
-  font-size: 1rem;
-  font-weight: 600;
-}
-
-.availability-filter__list {
-  margin: 0 -8px;
-  padding: 0;
-  list-style: none;
-}
-
+/* --- Teléfono --------------------------------------------------------------------------------- */
 @media (max-width: 767px) {
-  .availability-filter__list {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 4px;
+  .app {
+    --gutter: 14px;
+    --masthead: 52px;
+    --map-bottom: var(--deck);
   }
-}
 
-.availability-filter__item {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 10px;
-  align-items: center;
-  width: 100%;
-  min-height: 38px;
-  padding: 3px 8px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-}
+  .app[data-lens='coverage'] {
+    --map-bottom: var(--deck);
+  }
 
-.availability-filter__item:hover {
-  background: var(--panel-2);
-}
+  /* El sitio del nombre es para volver al trayecto. */
+  .masthead h1 span {
+    display: none;
+  }
 
-.availability-filter__item[aria-pressed='false'] .octagon-glyph {
-  opacity: 0.25;
-}
+  .masthead__trip {
+    height: 34px;
+    margin-left: 8px;
+  }
 
-.availability-filter__item[aria-pressed='false'] .availability-filter__label,
-.availability-filter__item[aria-pressed='false'] .availability-filter__count {
-  color: var(--ink-2);
-  text-decoration: line-through;
-}
-
-.availability-filter__text {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 8px;
-  line-height: 1.2;
-}
-
-.availability-filter__label {
-  font-size: 1rem;
-  font-weight: 600;
-}
-
-.availability-filter__hint {
-  color: var(--ink-2);
-  font-size: 0.875rem;
-}
-
-.availability-filter__count {
-  font-size: 1rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.availability-filter__help {
-  margin: 6px 0 0;
-  color: var(--ink-2);
-  font-size: 0.875rem;
-}
-
-/* Atajos e interruptor del número, encima de la leyenda: las dos preguntas de siempre y qué
-   cifra llevan marcadores y lista. */
-.map-filters {
-  margin: 0 0 12px;
-  padding: 0 0 10px;
-  border-bottom: 1px solid var(--line);
-}
-
-/* Interruptor del número de los marcadores y de la lista: todas las bicis o las eléctricas. */
-.number-mode {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 8px;
-  align-items: center;
-  margin: 0 0 10px;
-}
-
-.number-mode:last-child {
-  margin-bottom: 0;
-}
-.number-mode__label {
-  flex: 1 0 100%;
-  color: var(--ink-2);
-  font-size: 0.875rem;
-}
-.number-mode button {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  min-height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-.number-mode button[aria-pressed='true'] {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
-}
-.number-mode__help {
-  flex: 1 0 100%;
-  margin: 0;
-  color: var(--ink-2);
-  font-size: 0.875rem;
-}
-
-/* En el teléfono, las categorías van plegadas bajo su título (8-10-2026): así el buscador queda
-   a un toque del mapa. Los atajos y el número siguen a la vista; el navegador recuerda si se
-   abrió. */
-.legend-fold__summary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 8px;
-  align-items: baseline;
-  min-height: 36px;
-  list-style: none;
-  cursor: pointer;
-}
-
-.legend-fold__summary::-webkit-details-marker {
-  display: none;
-}
-
-.legend-fold__summary::before {
-  flex: none;
-  color: var(--ink-2);
-  font-size: 0.8125rem;
-  content: '▶';
-}
-
-.legend-fold[open] > .legend-fold__summary::before {
-  content: '▼';
-}
-
-.legend-fold__title {
-  font-size: 1rem;
-  font-weight: 600;
-}
-
-/* Plegada, los seis marcadores en miniatura a la derecha del título (en una leyenda estrecha, en
-   su propia línea); abierta, sobran. */
-.legend-fold__glyphs {
-  display: inline-flex;
-  flex: none;
-  gap: 3px;
-  align-self: center;
-  margin-left: auto;
-}
-
-.legend-fold[open] > .legend-fold__summary .legend-fold__glyphs {
-  display: none;
-}
-
-.legend-fold .availability-filter__legend {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-/* «Mostrar las 488 restantes»: la lista enseña un tramo y el botón trae el resto. */
-.list-more {
-  width: 100%;
-  justify-content: center;
-  margin: 12px 0 0;
-  border-color: var(--line);
-  background: var(--panel-2);
-  color: var(--ink);
-}
-
-/* Lo que dibuja el mapa base aparte de las estaciones (no filtra nada). */
-.map-key {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  margin: 8px 0 0;
-  padding: 8px 0 0;
-  border-top: 1px solid var(--line);
-  color: var(--ink-2);
-  font-size: 0.875rem;
-  list-style: none;
-}
-
-.map-key li {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.map-key__lane {
-  display: inline-block;
-  width: 18px;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--bike-lane);
-}
-
-/* Lista */
-.station-list {
-  margin: 0 -10px;
-  padding: 0;
-  list-style: none;
-}
-
-.station-list li + li {
-  border-top: 1px solid var(--line);
-}
-
-.station-list__item {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 14px;
-  align-items: center;
-  width: 100%;
-  padding: 12px 10px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-}
-
-.station-list__item:hover {
-  background: var(--panel-2);
-}
-
-.station-list__item[aria-current='true'] {
-  background: var(--panel-2);
-  box-shadow: inset 3px 0 0 var(--accent);
-}
-
-.station-list__name {
-  display: block;
-  font-size: 1.125rem;
-  font-weight: 600;
-  line-height: 1.2;
-}
-
-.station-list__summary {
-  display: block;
-  margin-top: 3px;
-  color: var(--ink-2);
-  font-size: 0.9375rem;
-}
-
-.station-list__figures {
-  display: grid;
-  grid-template-columns: repeat(2, 3.4ch);
-  gap: 10px;
-  text-align: right;
-}
-
-.station-list__number {
-  display: block;
-  font-size: 1.5rem;
-  font-weight: 700;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
-.station-list__unit {
-  display: block;
-  margin-top: 3px;
-  color: var(--ink-2);
-  font-size: 0.8125rem;
-}
-
-/* Detalle */
-.station-detail {
-  padding-top: 18px;
-}
-
-.station-detail__back {
-  min-height: 40px;
-  padding: 0 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: transparent;
-  cursor: pointer;
-}
-
-.station-detail__name {
-  margin: 18px 0 8px;
-  font-size: 2.125rem;
-  line-height: 1.05;
-}
-
-.station-detail__status {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0;
-  font-size: 1.1875rem;
-  font-weight: 600;
-}
-
-.station-detail__observed {
-  margin: 12px 0 0;
-  font-size: 1.125rem;
-}
-
-.station-detail__observed strong {
-  font-weight: 700;
-}
-
-.station-detail__figures {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 18px;
-  margin: 22px 0 0;
-  padding: 18px 0 0;
-  border-top: 1px solid var(--line);
-}
-
-.station-detail__figures dt,
-.station-detail__facts dt {
-  color: var(--ink-2);
-  font-size: 0.9375rem;
-}
-
-.station-detail__figures dd {
-  margin: 0;
-}
-
-.station-detail__figure {
-  margin-top: 6px !important;
-  font-size: 3.5rem;
-  font-weight: 700;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
-.station-detail__sub {
-  margin-top: 8px !important;
-  color: var(--ink-2);
-  font-size: 0.9375rem;
-}
-
-.station-detail__explain {
-  margin: 18px 0 0;
-  padding: 14px;
-  border-radius: var(--radius);
-  background: var(--panel-2);
-  font-size: 1rem;
-  line-height: 1.5;
-}
-
-.station-detail__facts {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 8px 18px;
-  margin: 22px 0 0;
-  padding-top: 18px;
-  border-top: 1px solid var(--line);
-}
-
-.station-detail__facts dd {
-  margin: 0;
-}
-
-.station-detail__id {
-  color: var(--ink-2);
-}
-
-/* Las estaciones más próximas, con el mismo aspecto que la lista. */
-.station-detail__nearby {
-  margin-top: 22px;
-}
-.station-detail__nearby h3 {
-  margin: 0;
-  font-size: 1.125rem;
-}
-.station-detail__note {
-  margin: 2px 0 4px;
-  color: var(--ink-2);
-  font-size: 0.9375rem;
-}
-
-.station-detail__notes {
-  margin: 18px 0 0;
-  padding: 12px 14px 12px 32px;
-  border-radius: var(--radius);
-  background: var(--demo-bg);
-}
-
-/* Móvil: cabecera algo más compacta para que el mapa aparezca antes. */
-@media (max-width: 767px) {
-  .brand-mark {
+  .masthead .brand-mark {
     width: 28px;
     height: 28px;
   }
 
-  .brand__name {
-    font-size: 1.375rem;
+  .masthead__tools {
+    height: 34px;
+    padding: 0 4px;
+    gap: 2px;
   }
 
-  .source-notice {
-    margin-top: 12px;
-  }
-
-  .source-notice__time {
-    font-size: 1.125rem;
-  }
-}
-
-.station-detail__area {
-  margin: -2px 0 10px;
-  color: var(--ink-2);
-  font-size: 1.0625rem;
-}
-
-.source-notice--observed {
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--panel-2);
-}
-
-.source-notice__badge--real {
-  background: var(--ink);
-  color: var(--panel-solid);
-}
-
-.source-notice__note {
-  margin-top: 4px !important;
-  font-size: 0.9375rem;
-}
-
-.source-notice__credit a {
-  color: var(--accent);
-}
-
-@media (max-width: 767px) {
-  .source-notice__credit {
-    font-size: 0.8125rem;
-  }
-}
-
-/*
- * Móvil: cabecera plegable (elegida el 7-10-2026 entre tres direcciones, docs/design.md). Sin
- * lema, el idioma al lado del nombre y la procedencia en una línea que se despliega: el mapa
- * empieza a unos 200 px en vez de 555.
- */
-@media (max-width: 767px) {
-  .panel-head {
-    padding: 10px 16px 8px;
-  }
-  .brand {
-    grid-template-rows: auto;
-    column-gap: 8px;
-  }
-  .brand-mark {
-    grid-row: 1;
-  }
-  .brand__tagline {
+  .masthead__about,
+  .masthead .share-link {
     display: none;
   }
-  .brand__name {
-    font-size: 1.25rem;
+
+  .headline {
+    top: 54px;
+    width: calc(100vw - 28px);
   }
-  .lang-switch {
-    padding: 2px;
+
+  .headline__big {
+    font-size: clamp(3.5rem, 19vw, 4.75rem);
   }
-  .lang-switch button {
-    min-width: 36px;
-    min-height: 28px;
-  }
-  .mode-switch {
+
+  .headline__day {
     margin-top: 8px;
+    font-size: 1rem;
   }
-  .source-picker {
-    margin-top: 8px;
+
+  .headline__day span {
+    font-size: 0.875rem;
   }
-  .source-notice--fold {
-    margin-top: 8px;
-    padding: 8px 12px;
+
+  .headline__text {
+    margin-top: 5px;
+    font-size: 1rem;
+    line-height: 1.28;
   }
-  .source-notice__fold summary {
+
+  .headline::before,
+  .story::before {
+    inset: -60px -14px -52px;
+    background: linear-gradient(
+      color-mix(in srgb, var(--halo) 94%, transparent) calc(100% - 96px),
+      color-mix(in srgb, var(--halo) 86%, transparent) calc(100% - 52px),
+      transparent
+    );
+  }
+
+  /* Abajo, sobre el mar: arriba taparía la ciudad. */
+  .headline__story {
+    position: fixed;
+    bottom: calc(var(--deck) + 30px);
+    left: 12px;
+    margin: 0;
+  }
+
+  /* Con la hoja subida queda poco mapa: solo la hora, y más pequeña. */
+  .app:not([data-detent='low']) .headline__big {
+    font-size: 2.75rem;
+  }
+
+  .app:not([data-detent='low']) .headline::before {
+    inset: -60px -14px -26px;
+  }
+
+  .app:not([data-detent='low']) .headline__day,
+  .app:not([data-detent='low']) .headline__text,
+  .app:not([data-detent='low']) .headline__story,
+  .app:not([data-detent='low']) .map-tools {
+    display: none;
+  }
+
+  .map-tools {
+    right: 10px;
+    bottom: calc(var(--deck) + 30px);
+  }
+
+  .map-tools .icon-button:nth-child(-n + 2) {
+    display: none;
+  }
+
+  .map-message {
+    right: 14px;
+    left: 14px;
+  }
+
+  .deck {
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 7;
     display: flex;
-    flex-wrap: wrap;
-    gap: 4px 10px;
-    align-items: baseline;
-    list-style: none;
-    cursor: pointer;
+    flex-direction: column;
+    height: var(--deck);
+    background: var(--paper);
+    box-shadow: 0 -8px 28px -12px rgb(11 26 58 / 40%);
+    transition: height 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
-  .source-notice__fold summary::-webkit-details-marker {
-    display: none;
+
+  .deck[data-dragging] {
+    transition: none;
   }
-  .source-notice__fold-time {
-    font-size: 1.0625rem;
+
+  .deck__handle {
+    flex: none;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    background: none;
+    touch-action: none;
   }
-  .source-notice__fold-more {
-    margin-left: auto;
-    color: var(--accent);
-    font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 3px;
+
+  .deck__handle::before {
+    display: block;
+    width: 44px;
+    height: 4px;
+    margin: 0 auto;
+    border-radius: 2px;
+    background: var(--ink-3);
+    content: '';
   }
-  .source-notice__fold-close,
-  .source-notice__fold[open] .source-notice__fold-open {
-    display: none;
+
+  .deck .day-bar {
+    z-index: 2;
+    position: relative;
+    inset: auto;
+    flex: none;
+    height: auto;
   }
-  .source-notice__fold[open] .source-notice__fold-close {
-    display: inline;
+
+  .lens-tabs {
+    z-index: auto;
+    position: static;
+    flex: none;
+    margin: 8px 10px;
+    translate: none;
   }
-  .source-notice__fold .source-notice__lead {
-    margin-top: 8px;
+
+  .lens-tabs button {
+    flex: 1;
+    height: 38px;
+    padding: 0 4px;
+    font-size: 0.9375rem;
+  }
+
+  .panel {
+    position: static;
+    flex: 1;
+    width: auto;
+    min-height: 0;
+    max-height: none;
+    padding: 8px 14px 0;
+    border-radius: 0;
+    filter: none;
+  }
+
+  .app[data-lens='coverage'] .panel {
+    max-height: none;
+  }
+
+  .deck[data-detent='low'] .panel {
+    visibility: hidden;
+  }
+
+  /* Sin franja del día, en la hoja baja caben las herramientas. */
+  .app[data-lens='coverage'] .deck[data-detent='low'] .panel {
+    visibility: visible;
+  }
+
+  .provenance {
+    margin: 18px -14px 0;
+    padding: 14px 14px 24px;
+  }
+
+  .app[data-story] .panel {
+    visibility: hidden;
+  }
+}
+
+@media (max-width: 350px) {
+  .lens-tabs button {
+    font-size: 0.875rem;
   }
 }

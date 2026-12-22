@@ -119,6 +119,13 @@ export function formatLocalDayMonth(date: string): string {
   return dateFormat({ timeZone: 'UTC', day: 'numeric', month: 'long' }).format(noon(date));
 }
 
+/** «jue 20 ago», «dj. 20 d’ag.», «Thu 20 Aug» */
+export function formatShortDay(date: string): string {
+  return dateFormat({ timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' })
+    .format(noon(date))
+    .replace(',', '');
+}
+
 /** «jue», «dj.», «Thu» */
 export function formatShortWeekday(date: string): string {
   return dateFormat({ timeZone: 'UTC', weekday: 'short' }).format(noon(date));

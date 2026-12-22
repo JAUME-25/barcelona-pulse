@@ -39,6 +39,13 @@ public sealed class OperatorTestStationTests(PostgisDatabase database) : IClassF
                 "stations_empty integer NOT NULL, stations_full integer NOT NULL, bikes_available integer NULL, " +
                 "docks_available integer NULL, stations_counted_ebikes integer NOT NULL, ebikes_available integer NULL, " +
                 "PRIMARY KEY (source_id, at))", ct);
+            // Y las horas por estación (migración StationHours).
+            await db.Database.ExecuteSqlRawAsync(
+                "CREATE TABLE station_hours (station_id bigint NOT NULL REFERENCES stations(id) ON DELETE CASCADE, " +
+                "hour timestamp with time zone NOT NULL, operating smallint NOT NULL, empty smallint NOT NULL, " +
+                "few smallint NOT NULL, \"full\" smallint NOT NULL, out_of_service smallint NOT NULL, " +
+                "counted smallint NOT NULL, bikes integer NOT NULL, docks integer NOT NULL, " +
+                "PRIMARY KEY (station_id, hour))", ct);
         }
 
         // Como estaba en mayo de 2026: la 536 entre las demás, con sus observaciones.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { stationFixture } from '../../test/fixtures';
 import { AVAILABILITY_ORDER, filterStations } from './availability';
-import { summarizeByDistrict, totalRow } from './districts';
+import { summarizeByDistrict } from './districts';
 
 const unknown = {
   freshness: 'stale',
@@ -48,18 +48,6 @@ describe('resumen por distrito', () => {
     ];
     const [row] = summarizeByDistrict(silent);
     expect(row).toMatchObject({ stations: 2, known: 0, empty: 0, unknown: 2 });
-  });
-
-  it('la suma de las filas es la ciudad', () => {
-    expect(totalRow(summarizeByDistrict(stations))).toEqual({
-      key: '*',
-      name: 'Todos los distritos',
-      stations: 6,
-      known: 4,
-      empty: 1,
-      full: 1,
-      unknown: 2,
-    });
   });
 
   it('si la fuente no publica distritos (la demo), no hay filas', () => {

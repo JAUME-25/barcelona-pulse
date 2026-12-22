@@ -3,7 +3,7 @@ import { coverageOf, type Coverage } from '../history/series';
 import { addDays, localMidnight, localParts, weekStart } from '../history/time';
 import { useRemote } from '../stations/useStationData';
 
-/** Paso de la rejilla de huecos: una semana por petición sale en ~1,7 s y se guarda en la API. */
+/** Paso de la rejilla de huecos. La API admite siete días por petición: una por semana. */
 export const QUALITY_STEP_MINUTES = 15;
 
 const RANK: Record<Coverage, number> = { complete: 0, partial: 1, none: 2 };
@@ -99,7 +99,12 @@ async function loadWeeks(sourceId: string, weeks: readonly string[]): Promise<Ti
       return data.points;
     }),
   );
-  return parts.flat();
+  return untilNow(parts.flat(), Date.now());
+}
+
+/** Sin los pasos que aún no han llegado: con la ingesta en directo, el resto de hoy no es un hueco. */
+export function untilNow(points: readonly TimelinePoint[], now: number): TimelinePoint[] {
+  return points.filter((p) => Date.parse(p.at) <= now);
 }
 
 // Una vez por página: abrir y cerrar la ficha no repite las peticiones, que cuentan para el

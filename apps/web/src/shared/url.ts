@@ -33,11 +33,18 @@ export function historyPushed(kind: string): boolean {
   );
 }
 
-export function writeParam(name: string, value: string | null): void {
+/** Cambia varios parámetros de la entrada actual de una vez (null quita uno). */
+export function writeParams(changes: Record<string, string | null>): void {
   const url = new URL(window.location.href);
-  if (value === null) url.searchParams.delete(name);
-  else url.searchParams.set(name, value);
-  replaceUrl(url);
+  for (const [name, value] of Object.entries(changes)) {
+    if (value === null) url.searchParams.delete(name);
+    else url.searchParams.set(name, value);
+  }
+  if (url.href !== window.location.href) replaceUrl(url);
+}
+
+export function writeParam(name: string, value: string | null): void {
+  writeParams({ [name]: value });
 }
 
 /** Como writeParam, pero solo si el valor cambia: sin escrituras de más (Safari limita 100 seguidas). */
@@ -57,4 +64,26 @@ export function replaceUrl(url: URL): void {
     // Safari lanza SecurityError con más de 100 cambios seguidos: la URL se queda como estaba,
     // pero la aplicación sigue.
   }
+}
+
+/** Lo que se conserva al pasar de una página a otra. */
+const KEPT_PARAMS = ['fuente', 'idioma'];
+
+/** La dirección de una página con estos parámetros, la fuente y el idioma de ahora. */
+export function pageUrl(params: Record<string, string | null>): string {
+  const search = new URLSearchParams();
+  for (const [name, value] of Object.entries(params)) if (value !== null) search.set(name, value);
+  for (const name of KEPT_PARAMS) {
+    const value = readParam(name);
+    if (value !== null) search.set(name, value);
+  }
+  const query = search.toString();
+  return query === '' ? '/' : `/?${query}`;
+}
+
+/** A otra página sin recargar. Quien escucha `popstate` lee la dirección nueva, como con Atrás. */
+export function navigate(href: string): void {
+  window.history.pushState({ pushed: 'page' }, '', href);
+  window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state as unknown }));
+  window.scrollTo(0, 0);
 }

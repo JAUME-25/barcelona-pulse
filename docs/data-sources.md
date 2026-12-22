@@ -10,13 +10,14 @@ prueba que funcione: todo lo de aquí se ha pedido de verdad.
 
 | Fuente | Acceso hoy | Uso previsto |
 | --- | --- | --- |
-| Bicing tiempo real, Open Data BCN (JSON) | **Requiere token personal.** Sin él: 302 a `/tokens`. | Pendiente de token. |
+| Bicing tiempo real, Open Data BCN (JSON) | **Requiere token personal.** Sin él: 302 a `/tokens`. Al servidor de producción le contesta 403. | Servicio hecho y apagado (ADR 0018). |
 | Bicing histórico mensual, Open Data BCN (.7z con CSV) | Público. 2019-03 a 2026-08, con huecos. Al servidor de producción le contesta 403. | **En uso** (B2 y B3): `ingest bicing-archive --day` o `--from/--to`. |
 | Información de estaciones histórica (.7z) | Público. Columnas comprobadas (B2). | **En uso**: ubicación, capacidad, distrito y barrio con versiones. |
 | GBFS del operador (`barcelona.publicbikesystem.net`) | Público y sin autenticación. **Sin licencia publicada.** | Ninguno hasta aclarar condiciones. |
 | datos.gob.es | Solo metadatos; remite a Open Data BCN; desactualizado (último mes listado: 2026-04). | Ninguno. |
 | API antigua `api.bsmsa.eu` | 503 «API blocked». | Ninguno. |
-| Mapa base OpenFreeMap | Público, sin clave ni límites publicados. | Ya en uso. |
+| Mapa base OpenFreeMap | Público, sin clave ni límites publicados. | **En uso**: solo las teselas vectoriales; el estilo es propio. |
+| Relieve, Terrain Tiles (AWS Open Data) | Público, sin clave. | **En uso**: una copia de Barcelona va con la web (`public/relief`). |
 | Límites administrativos, Open Data BCN | Público, CC BY 4.0. | **En uso** (B4): áreas de estudio de la cobertura (`ingest study-areas`). |
 
 ## Bicing en Open Data BCN
@@ -48,8 +49,11 @@ de Barcelona» e indicar que los datos se han modificado cuando se distribuyen t
     importada en directo es repetida, no duplicada, cuando llega el archivo del mes. Cada
     instantánea cubre el paso de cinco minutos en que cae su `last_updated`.
   - Comando: `ingest bicing-live --status-file RUTA --info-file RUTA` con los dos JSON
-    descargados con el token. La descarga desde el servidor no es posible mientras el portal
-    bloquee la IP del VPS (ver arriba); el transporte está por decidir.
+    descargados con el token.
+  - Servicio (22-12-2026, ADR 0018): la API puede pedir el feed cada 5 minutos por su cuenta. Está
+    **apagado**: se enciende con `BICING_LIVE_ENABLED=true` y `OPENDATA_BCN_TOKEN` en el `.env`. Se
+    para solo si el portal contesta 401, 403 o manda a `/tokens`. Probado con un portal simulado, no
+    con el de verdad. Desde el servidor no sirve mientras el portal bloquee su IP (ver abajo).
 
 **Qué tiene que hacer Jaume para obtener el token** (los nombres son los que salen en pantalla;
 no se ha creado ninguna cuenta):
@@ -60,8 +64,8 @@ no se ha creado ninguna cuenta):
 2. Iniciar sesión en `/es/user/login`.
 3. Pedir el token en la página «Token de acceso» (`/es/tokens`). Según el portal hace falta una
    solicitud explícita; no se ha visto dónde aparece el token después.
-4. Guardarlo en `.env` como `OPENDATA_BCN_TOKEN=…` (B2 lo añadirá a `.env.example` vacío). La
-   API lo enviará como cabecera `Authorization: <token>`, sin «Bearer», que es como aparece en
+4. Guardarlo en `.env` como `OPENDATA_BCN_TOKEN=…` (en `.env.example` va vacío). La
+   API lo envía como cabecera `Authorization: <token>`, sin «Bearer», que es como aparece en
    el ejemplo del portal. Nunca en el código, en los logs ni en el navegador.
 
 Pendiente de comprobar: caducidad del token y cuota (el portal la menciona sin cifra). El
@@ -160,6 +164,16 @@ token se regenera en la página «Access token» del portal si se expone.
   muestra a partir de la TileJSON.
 - Plan B si deja de servir: autoalojar (MIT, descargas semanales del planeta) o un proveedor de
   pago, documentando cuotas y costes antes.
+
+## Relieve: Terrain Tiles
+
+- Teselas de altitud en formato «terrarium» de `https://s3.amazonaws.com/elevation-tiles-prod`, sin
+  clave. Las compiló Mapzen con fuentes públicas y piden citar a sus autores: el mapa enlaza la
+  [lista de atribuciones](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
+- `node scripts/build-relief.mjs` descarga las de Barcelona y alrededores (zoom 8 a 11), redondea la
+  altitud a 1/8 de metro y las guarda en `apps/web/public/relief`: 1,4 MB. El navegador las pide al
+  mismo servidor que la web.
+- Solo dibujan las laderas. La altitud de cada estación es la que publica Bicing.
 
 ## Límites administrativos
 

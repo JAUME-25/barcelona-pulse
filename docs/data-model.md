@@ -15,6 +15,7 @@ Esquema en `apps/api/Infrastructure/Migrations`.
 | `ingestion_rejections` | Registros rechazados con su motivo (hasta 1 000 por ingesta; el total va en `ingestion_runs`). | |
 | `study_areas` | Áreas de estudio de la cobertura en EPSG:25831: los 10 distritos oficiales y Barcelona como su unión, con su superficie, procedencia y sha256 del archivo. | `id` (`barcelona`, `districte-01`…) |
 | `timeline_summaries` | La red de una fuente en cada paso de 5 minutos (ADR 0015): estaciones con dato, contadas, vacías y llenas, y sumas de bicis, anclajes y eléctricas. Solo los pasos con alguna estación con dato. La mantienen la ingesta y la purga; `summarize` la recalcula entera. | `(source_id, at)` |
+| `station_hours` | Una estación durante una hora (ADR 0017): en cuántos de sus doce pasos de 5 minutos estuvo operativa, vacía, con pocas, llena o fuera de servicio, y las sumas de bicis y anclajes. Solo las horas con algún paso con dato. La mantienen los mismos que la anterior, en la misma pasada. | `(station_id, hour)` |
 
 Los escenarios hipotéticos (B4) no se guardan: se calculan al pedirlos y el escenario viaja en
 la petición (ADR 0013). Ninguna tabla tiene estaciones inventadas.
@@ -57,7 +58,7 @@ publicaciones de la estación que han entrado. El histórico reduce cada día a 
 atributos, así que `last_seen_at` es la primera publicación del último día en que la fuente la
 lista, o su último cambio: se conoce el día, no la hora. Una estación que la fuente deja de
 listar no cierra su versión ni desaparece: sigue en el estado, sin dato, con esas dos fechas
-(`firstSeenAt`, `lastSeenAt` en `GET /api/stations`, el detalle y los fotogramas). Quién decide
+(`firstSeenAt`, `lastSeenAt` en `GET /api/stations`, el detalle y el día entero). Quién decide
 si es un alta o una baja es la web (`features/stations/lifecycle.ts`), cruzándolas con los días
 importados: solo cuenta lo que un día importado anterior o posterior demuestra, y con días sin
 importar en medio el alta o la baja queda entre dos fechas. `purge` no toca `stations`: una

@@ -1,15 +1,7 @@
 /* «Cómo suele estar» en la ficha de la estación (StationPattern). */
 
-.station-pattern {
-  margin-top: 22px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
-}
-
 .station-pattern__title {
-  margin: 0 0 4px;
-  font-size: 1.125rem;
-  font-weight: var(--heading-weight);
+  font-size: 1.0625rem;
 }
 
 .station-pattern__lead,
@@ -40,8 +32,8 @@
 
 .station-pattern__days {
   margin-left: 4px;
-  color: var(--ink-2);
-  font-weight: 400;
+  color: var(--ink-3);
+  font-weight: 420;
 }
 
 .station-pattern__summary {
@@ -57,29 +49,29 @@
 
 /* Los colores de la leyenda del mapa (variables de theme.ts). */
 .pattern-part--empty {
-  fill: var(--cat-empty);
+  fill: var(--empty);
 }
 
 .pattern-part--few {
-  fill: var(--cat-few);
+  fill: var(--few);
 }
 
 .pattern-part--available {
-  fill: var(--cat-available);
+  fill: var(--available);
 }
 
 .pattern-part--full {
-  fill: var(--cat-full);
+  fill: var(--full);
 }
 
 .pattern-part--outOfService {
-  fill: var(--cat-outOfService);
+  fill: var(--out);
 }
 
 /* Sin dato no es cero: hueco con contorno discontinuo, como los marcadores sin dato. */
 .pattern-part--unknown {
   fill: none;
-  stroke: var(--cat-unknown);
+  stroke: var(--unknown);
   stroke-width: 0.8;
   stroke-dasharray: 2 1.5;
 }
@@ -120,27 +112,27 @@
 }
 
 .pattern-key__swatch--empty {
-  background: var(--cat-empty);
+  background: var(--empty);
 }
 
 .pattern-key__swatch--few {
-  background: var(--cat-few);
+  background: var(--few);
 }
 
 .pattern-key__swatch--available {
-  background: var(--cat-available);
+  background: var(--available);
 }
 
 .pattern-key__swatch--full {
-  background: var(--cat-full);
+  background: var(--full);
 }
 
 .pattern-key__swatch--outOfService {
-  background: var(--cat-outOfService);
+  background: var(--out);
 }
 
 .pattern-key__swatch--unknown {
-  border: 1px dashed var(--cat-unknown);
+  border: 1px dashed var(--unknown);
 }
 
 .pattern-key__swatch--now {

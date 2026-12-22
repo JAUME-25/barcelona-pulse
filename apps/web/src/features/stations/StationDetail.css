@@ -1,0 +1,206 @@
+.station-detail > * + * {
+  margin-top: 18px;
+}
+
+.station-detail section {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.station-detail h3 {
+  margin-bottom: 4px;
+  font-size: 1.0625rem;
+}
+
+.station-detail__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  margin-left: -4px;
+  padding: 0 8px 0 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.station-detail__back:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+.station-detail header {
+  margin-top: 6px;
+}
+
+.station-detail h2 {
+  font-size: 1.625rem;
+  font-weight: 780;
+  font-stretch: 112%;
+  line-height: 1.08;
+}
+
+.station-detail__area {
+  margin-top: 5px;
+  color: var(--ink-2);
+}
+
+.station-detail__status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.station-detail__status strong,
+.station-detail__status time {
+  display: block;
+}
+
+.station-detail__status time {
+  color: var(--ink-3);
+  font-size: 0.875rem;
+}
+
+.station-detail__figures {
+  display: flex;
+  gap: 32px;
+}
+
+.station-detail__figures > div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.station-detail__figures dd {
+  font-size: 3.5rem;
+  font-weight: 800;
+  font-stretch: 120%;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.95;
+}
+
+.station-detail__figures dt {
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+}
+
+.station-detail__explain {
+  color: var(--ink-2);
+}
+
+.station-detail__explain p + p {
+  margin-top: 8px;
+}
+
+.rack svg {
+  display: block;
+}
+
+.rack > svg {
+  width: 100%;
+  max-width: 340px;
+}
+
+.rack__slot > path:first-child {
+  fill: var(--available);
+}
+
+.rack__slot--free > path:first-child {
+  fill: var(--paper-3);
+}
+
+.rack__slot--broken > path:first-child {
+  fill: var(--out);
+}
+
+.rack__slot--silent > path:first-child {
+  fill: none;
+  stroke: var(--unknown);
+  stroke-dasharray: 2 2;
+  stroke-width: 1.4;
+}
+
+.rack__bolt {
+  fill: var(--on-available);
+}
+
+.rack__cross {
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 2;
+}
+
+.rack__key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 10px;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+}
+
+.rack__key li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.day-curve p {
+  margin-bottom: 10px;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+}
+
+.day-curve svg {
+  display: block;
+  width: 100%;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+
+.day-curve text {
+  fill: var(--ink-3);
+  font-size: 11px;
+}
+
+.station-detail__facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 16px;
+  margin-top: 8px;
+  font-size: 0.9375rem;
+}
+
+.station-detail__facts dt {
+  color: var(--ink-3);
+}
+
+.station-detail__notes {
+  margin-top: 12px;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+}
+
+.station-detail__changes {
+  margin-top: 12px;
+  font-size: 0.9375rem;
+}
+
+.station-detail__changes summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.station-detail__changes li {
+  margin-top: 6px;
+}
+
+.station-detail .note + .station-list {
+  margin-top: 6px;
+}
+
+.station-detail section > .note:last-child {
+  margin-top: 12px;
+}

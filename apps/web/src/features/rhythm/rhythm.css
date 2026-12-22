@@ -1,0 +1,211 @@
+.rhythm > * + * {
+  margin-top: 14px;
+}
+
+.rhythm section {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.rhythm h3 {
+  margin-bottom: 4px;
+  font-size: 1.0625rem;
+}
+
+.footprint {
+  margin-top: 12px;
+}
+
+.footprint__plot {
+  position: relative;
+  display: grid;
+  grid-template-rows: 100%;
+  grid-template-columns: 1fr 40px;
+}
+
+.footprint__cells {
+  position: relative;
+  background: repeating-linear-gradient(135deg, var(--line) 0 2px, var(--paper) 2px 5px);
+  cursor: pointer;
+}
+
+.footprint__cells canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+.footprint__hour {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  border: 2px solid var(--ink);
+  pointer-events: none;
+}
+
+.footprint__row {
+  position: absolute;
+  right: -6px;
+  left: -6px;
+  height: 3px;
+  margin-top: -1px;
+  background: var(--ink);
+  pointer-events: none;
+}
+
+.footprint__row--hover {
+  height: 2px;
+}
+
+.footprint__altitude {
+  position: relative;
+}
+
+.footprint__altitude span {
+  position: absolute;
+  left: 6px;
+  color: var(--ink-3);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.footprint__altitude span::before {
+  position: absolute;
+  top: 0;
+  left: -6px;
+  width: 4px;
+  border-top: 1px solid var(--ink-3);
+  content: '';
+}
+
+.footprint__tip {
+  position: absolute;
+  right: 40px;
+  left: 0;
+  z-index: 2;
+  padding: 8px 12px;
+  border-radius: 5px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.8125rem;
+  pointer-events: none;
+}
+
+.footprint__tip > * {
+  display: block;
+}
+
+.footprint__hours {
+  position: relative;
+  height: 22px;
+  margin-right: 40px;
+  color: var(--ink-3);
+  font-size: 0.75rem;
+}
+
+.footprint__hours span {
+  position: absolute;
+  top: 6px;
+  translate: -50% 0;
+}
+
+.footprint__hours span:first-child {
+  translate: 0 0;
+}
+
+.footprint__hours span:last-child {
+  translate: -100% 0;
+}
+
+.footprint figcaption {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin-top: 8px;
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+}
+
+.footprint figcaption span:last-child {
+  text-align: right;
+}
+
+.footprint__scale {
+  grid-column: 1 / -1;
+  height: 8px;
+  background: linear-gradient(to right, var(--empty) 4%, var(--paper-3) 50%, var(--full) 96%);
+}
+
+.rhythm__ranking button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(52px, auto);
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  text-align: left;
+}
+
+.rhythm__ranking li:last-child button {
+  border-bottom: 0;
+}
+
+.rhythm__ranking button:hover .rhythm__name,
+.rhythm__ranking button[aria-current='true'] .rhythm__name {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+.rhythm__name {
+  display: block;
+  font-weight: 620;
+  line-height: 1.22;
+}
+
+.rhythm__place {
+  display: block;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
+}
+
+.rhythm__ranking strong {
+  font-size: 1.0625rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.rhythm__ranking strong {
+  white-space: nowrap;
+}
+
+.rhythm__key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+
+.rhythm__swatch {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 8px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.rhythm__swatch::before {
+  width: 10px;
+  height: 20px;
+  background: var(--empty);
+  content: '';
+}
+
+.rhythm__swatch--full::before {
+  background: var(--full);
+}

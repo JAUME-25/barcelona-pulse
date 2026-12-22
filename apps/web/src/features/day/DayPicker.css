@@ -1,0 +1,140 @@
+.day-picker {
+  display: flex;
+  align-items: center;
+}
+
+.day-picker__step,
+.day-picker__open {
+  display: inline-grid;
+  place-items: center;
+  height: 36px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.day-picker__step {
+  width: 30px;
+  padding: 0;
+}
+
+.day-picker__open {
+  min-width: 112px;
+  padding: 0 6px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.day-picker__step:hover:not(:disabled),
+.day-picker__open:hover,
+.day-picker__open[aria-expanded='true'] {
+  background: var(--paper-2);
+}
+
+.day-picker__step:disabled {
+  color: var(--line);
+  cursor: default;
+}
+
+.day-picker__sheet {
+  position: absolute;
+  bottom: calc(100% + 14px);
+  left: var(--gutter);
+  z-index: 30;
+  max-width: calc(100vw - 2 * var(--gutter));
+  max-height: calc(100dvh - var(--horizon) - 110px);
+  padding: 18px 20px 20px;
+  overflow: auto;
+}
+
+.day-picker__lead {
+  max-width: 62ch;
+  margin-bottom: 14px;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+}
+
+.day-picker__months {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 36px;
+}
+
+.day-picker__month h3 {
+  margin-bottom: 8px;
+  font-size: 1rem;
+}
+
+.day-picker__month h3::first-letter {
+  text-transform: uppercase;
+}
+
+.day-picker__grid {
+  display: grid;
+  grid-template-columns: repeat(7, 46px);
+  gap: 3px;
+}
+
+.day-picker__weekday {
+  padding-bottom: 2px;
+  color: var(--ink-3);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.day-picker__none {
+  display: grid;
+  place-items: start center;
+  padding-top: 5px;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
+  opacity: 0.5;
+}
+
+.day-picker__day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  height: 48px;
+  padding: 4px 3px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--paper-2);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.day-picker__day svg {
+  display: block;
+  width: 100%;
+}
+
+.day-picker__day:hover {
+  background: var(--paper-3);
+}
+
+.day-picker__day[aria-current='date'] {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+@media (max-width: 767px) {
+  .day-picker__sheet {
+    position: fixed;
+    inset: auto 8px 8px;
+    max-width: none;
+    max-height: calc(100dvh - 90px);
+  }
+
+  .day-picker__grid {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+
+  .day-picker__month {
+    flex: 1 1 100%;
+  }
+}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { t } from '../../i18n';
+import './ShareLink.css';
 
 const NOTICE_MS = 2500;
 
@@ -54,7 +55,7 @@ export function ShareLink({ withoutCamera = false }: { withoutCamera?: boolean }
     <span className="share-link">
       <button
         type="button"
-        className="limits-link"
+        className="share-link__button"
         onClick={() => {
           void share();
         }}

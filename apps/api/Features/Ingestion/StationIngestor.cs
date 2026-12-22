@@ -54,9 +54,9 @@ public sealed class StationIngestor(PulseDbContext db, TimeProvider clock, ILogg
             await InsertObservationsAsync(batch, run, stations, rejections, tx, ct);
             if (run.PeriodFrom is { } periodFrom && run.PeriodTo is { } periodTo)
             {
-                // El resumen de la línea temporal (ADR 0015), en la misma transacción: los pasos que
+                // Los resúmenes del histórico (ADR 0015 y 0017), en la misma transacción: los pasos que
                 // tocan las observaciones nuevas. Sin filas nuevas no cambia nada.
-                await TimelineSummaries.RefreshAsync(db, batch.Source.Id, batch.Source.StalenessTolerance, periodFrom, periodTo, ct);
+                await HistorySummaries.RefreshAsync(db, batch.Source.Id, batch.Source.StalenessTolerance, periodFrom, periodTo, ct);
             }
 
             // El recuento de la fuente se lleva aquí, en la misma transacción (ADR 0012).

@@ -1,85 +1,67 @@
-/*
- * «Experimentar»: escenarios de cobertura. El cian es del escenario (THEME.coverage); el ámbar
- * sigue siendo de la interfaz y de los datos observados.
- * Móvil primero: el mando va entre el mapa y la leyenda. En escritorio flota abajo, a la derecha
- * del panel, como el de Reproducir.
- */
+.coverage-panel > * + * {
+  margin-top: 14px;
+}
 
-/* Piezas comunes */
+.coverage-panel h2 {
+  font-size: 1.25rem;
+}
 
-/* Por qué el escenario no mueve la superficie (una estación en zona ya cubierta, por ejemplo). */
-.no-effect-note {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-  margin: 0;
-  padding: 8px 10px;
-  border: 1px solid color-mix(in srgb, var(--coverage-3) 55%, transparent);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--coverage-4) 9%, transparent);
+.coverage-panel__lead {
+  color: var(--ink-2);
   font-size: 0.9375rem;
-  line-height: 1.4;
 }
 
-.no-effect-note svg {
-  flex: none;
-  margin-top: 2px;
-  color: var(--coverage-4);
+.coverage-panel section {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
 }
 
-.hypothetical-badge {
-  display: inline-block;
-  padding: 0 7px;
-  border: 1px solid var(--coverage-3);
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--coverage-4) 14%, transparent);
-  color: var(--coverage-4);
-  font-size: 0.8125rem;
-  font-weight: 700;
-  line-height: 1.5;
-  vertical-align: 0.1em;
+.coverage-panel h3 {
+  font-size: 1.0625rem;
+}
+
+.coverage-panel summary {
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.coverage-panel section > .note {
+  margin-top: 10px;
+}
+
+.coverage-panel__count {
+  color: var(--ink-3);
+  font-weight: 500;
 }
 
 .tool-buttons {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
   gap: 6px;
 }
 
 .tool-button {
-  display: inline-flex;
-  flex: 1 1 0;
-  gap: 7px;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  min-width: 0;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: transparent;
+  gap: 4px;
+  padding: 10px 6px 9px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--paper-2);
   font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.tool-button svg {
-  flex: none;
 }
 
 .tool-button:hover {
-  background: var(--panel-2);
+  background: var(--paper-3);
 }
 
 .tool-button[aria-pressed='true'] {
-  border-color: var(--coverage-4);
-  background: var(--coverage-4);
-  color: var(--bg);
+  background: var(--cover-ink);
+  color: var(--paper);
 }
 
 .tool-hint {
-  min-height: 1.45em;
-  margin: 8px 0 0;
   color: var(--ink-2);
   font-size: 0.9375rem;
 }
@@ -88,383 +70,230 @@
 .area-field__label {
   display: flex;
   justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 4px;
-  color: var(--ink-2);
-  font-size: 0.9375rem;
+  font-weight: 650;
 }
 
 .radius-field__value {
-  color: var(--ink);
-  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
 .radius-field input {
   width: 100%;
+  height: 32px;
   margin: 0;
-  accent-color: var(--coverage-3);
+  accent-color: var(--cover);
+}
+
+.area-field {
+  margin-top: 8px;
 }
 
 .area-field select {
   width: 100%;
-  min-height: 40px;
+  height: 42px;
+  margin-top: 6px;
   padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--panel-solid);
-}
-
-.delta {
-  display: inline-flex;
-  gap: 5px;
-  align-items: center;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.delta--up {
-  color: var(--coverage-4);
-}
-
-.delta--down,
-.delta--same {
-  color: var(--ink);
-}
-
-.ghost-button {
-  min-height: 38px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: transparent;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.ghost-button:hover:not(:disabled) {
-  background: var(--panel-2);
-}
-
-.ghost-button:disabled {
-  opacity: 0.4;
-  cursor: default;
+  border: 0;
+  border-radius: 5px;
+  background: var(--paper-2);
 }
 
 .changes-list {
-  margin: 10px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.changes-list li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-  gap: 10px;
-  align-items: center;
-  min-height: 44px;
-  border-top: 1px solid var(--line);
-}
-
-.changes-list li:last-child {
-  border-bottom: 1px solid var(--line);
-}
-
-.changes-list__name {
-  overflow: hidden;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.changes-list__what {
-  color: var(--ink-2);
+  margin-top: 8px;
   font-size: 0.9375rem;
-}
-
-.changes-list__undo {
-  min-height: 34px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--coverage-4);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.changes-list__undo:hover {
-  background: var(--panel-2);
 }
 
 .changes-list--empty {
   color: var(--ink-2);
 }
 
-.assumptions ul {
-  margin: 0;
-  padding-left: 18px;
+.changes-list li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
 }
 
-.assumptions li {
-  margin: 0 0 6px;
-  font-size: 0.9375rem;
-  line-height: 1.4;
+.changes-list li:last-child {
+  border-bottom: 0;
 }
 
-.assumptions__model {
-  margin: 8px 0 0;
-  color: var(--ink-2);
-  font-size: 0.875rem;
-}
-
-.scenario-status {
-  margin: 0;
-  color: var(--ink-2);
-}
-
-.scenario-status--error {
-  color: var(--ink);
-}
-
-.scenario-status--error p {
-  margin: 0 0 10px;
-}
-
-.pending-note {
-  color: var(--ink-2);
-  font-size: 0.875rem;
-  font-weight: 400;
-}
-
-/* Leyenda del escenario */
-.coverage-legend__title {
-  margin: 0 0 6px;
+.changes-list__name {
   font-weight: 600;
 }
 
+.changes-list__what {
+  color: var(--ink-3);
+  font-size: 0.8125rem;
+}
+
+.changes-list__undo {
+  min-height: 30px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.coverage-panel__result {
+  display: flex;
+  gap: 28px;
+  margin-top: 10px;
+}
+
+.coverage-panel__result dt {
+  color: var(--ink-3);
+  font-size: 0.8125rem;
+}
+
+.coverage-panel__result dd {
+  font-size: 1.25rem;
+  font-weight: 720;
+  font-variant-numeric: tabular-nums;
+}
+
+.no-effect-note {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+}
+
+.no-effect-note svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.coverage-panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.coverage-legend__title {
+  font-weight: 650;
+}
+
 .coverage-legend ul {
-  display: grid;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  font-size: 0.9375rem;
-  list-style: none;
+  margin-top: 8px;
+  font-size: 0.875rem;
 }
 
 .coverage-legend li {
-  display: flex;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: 22px 1fr;
   align-items: center;
+  gap: 8px;
+  padding: 3px 0;
 }
 
 .swatch {
-  display: inline-block;
-  flex: none;
-  width: 16px;
-  height: 12px;
-  border-radius: 2px;
+  width: 18px;
+  height: 14px;
+}
+
+.swatch--base {
+  background: color-mix(in srgb, var(--cover) 30%, transparent);
+}
+
+.swatch--gain {
+  background: var(--cover-bright);
 }
 
 .swatch--hatch {
-  border: 1px solid var(--coverage-3);
-  background: repeating-linear-gradient(-45deg, var(--coverage-4) 0 1.5px, transparent 1.5px 4.5px);
+  background: repeating-linear-gradient(135deg, var(--cover) 0 2px, transparent 2px 5px);
 }
 
 .swatch--line {
   height: 0;
-  border-top: 2px dashed;
-  border-radius: 0;
+  border-top: 2px dashed var(--ink-2);
 }
 
-@media (max-width: 767px) {
-  .coverage-legend ul {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 10px;
-    font-size: 0.875rem;
-  }
+.hypothetical-badge {
+  padding: 2px 8px 3px;
+  border-radius: 3px;
+  background: var(--cover-ink);
+  color: var(--paper);
+  font-size: 0.8125rem;
+  font-weight: 650;
 }
 
-/* Cursor de la herramienta activa sobre el mapa. */
-.app[data-tool='add'] .maplibregl-canvas-container.maplibregl-interactive {
-  cursor: crosshair;
+.coverage-compare {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
 }
 
-/* Mando bajo el mapa */
-.scenario-deck {
-  position: relative;
-  z-index: 2;
-  display: grid;
-  gap: 16px;
-  padding: 14px 16px 16px;
-  border-top: 1px solid var(--line);
-  background: var(--panel-solid);
+.delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
-.scenario-deck__fields {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 14px;
+.pending-note {
+  color: var(--ink-3);
+  font-size: 0.875rem;
+}
+
+.assumptions {
+  margin-top: 8px;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+}
+
+.assumptions li {
+  padding-left: 14px;
+  text-indent: -14px;
+}
+
+.assumptions li::before {
+  content: '–\00a0\00a0';
+}
+
+.assumptions li + li,
+.assumptions__model {
+  margin-top: 5px;
+}
+
+.scope-notes {
   margin-top: 12px;
 }
 
-.scenario-deck__result {
-  display: grid;
-  gap: 8px;
-  align-content: start;
-}
-
-.scenario-deck__compare {
-  display: flex;
-  gap: 14px;
-  align-items: center;
-}
-
-.scenario-deck__side {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  line-height: 1.1;
-}
-
-.scenario-deck__label {
-  color: var(--ink-2);
-  font-size: 0.9375rem;
-}
-
-.scenario-deck__share {
-  margin-top: 2px;
-  font-size: 2.5rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-
-.scenario-deck__side--scenario .scenario-deck__share {
-  color: var(--coverage-4);
-}
-
-.scenario-deck__sub {
-  margin-top: 4px;
-  color: var(--ink-2);
-  font-size: 0.875rem;
-}
-
-.scenario-deck__arrow {
-  flex: none;
-  color: var(--ink-2);
-}
-
-.scenario-deck__diff {
+.scope-notes__terms {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 14px;
-  align-items: baseline;
-  margin: 0;
 }
 
-.scenario-deck__of {
-  margin: 0;
+.term {
+  padding: 2px 0;
+  border: 0;
+  background: none;
   color: var(--ink-2);
   font-size: 0.875rem;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.22em;
 }
 
-.scenario-deck__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-/* Panel: qué se mide, los cambios y los supuestos */
-.scenario-panel {
-  padding: 18px 0 0;
-}
-
-.scenario-panel__title {
-  margin: 0 0 6px;
-  font-size: 1.375rem;
-}
-
-.scenario-panel__lead {
-  margin: 0;
-  line-height: 1.5;
-}
-
-.scenario-panel__reference {
-  margin: 10px 0 0;
-  color: var(--ink-2);
-  font-size: 0.9375rem;
-}
-
-.scenario-panel__heading {
-  display: flex;
-  gap: 8px;
-  align-items: baseline;
-  margin: 22px 0 0;
-  font-size: 1.125rem;
-}
-
-.scenario-panel__count {
-  color: var(--ink-2);
-  font-variant-numeric: tabular-nums;
-}
-
-.scenario-panel__details {
-  margin-top: 22px;
-}
-
-.scenario-panel__details summary {
-  min-height: 40px;
+.term[aria-expanded='true'] {
+  color: var(--ink);
   font-weight: 600;
-  cursor: pointer;
 }
 
-@media (min-width: 768px) {
-  .scenario-deck {
-    position: absolute;
-    right: 16px;
-    bottom: 40px;
-    left: 452px;
-    grid-template-columns: minmax(300px, 1fr) minmax(320px, 1.15fr);
-    gap: 28px;
-    padding: 16px 22px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--panel);
-    backdrop-filter: blur(12px);
-    box-shadow: var(--panel-shadow);
-  }
-
-  .scenario-deck__result {
-    padding-left: 28px;
-    border-left: 1px solid var(--line);
-  }
-
-  /* La leyenda sube por encima del mando, como al reproducir, sin pasar de los controles del
-     mapa (zoom y «Vista 3D»): si no cabe, se desplaza dentro. */
-  .app[data-mode='experiment'] .map-legend {
-    bottom: calc(52px + var(--scenario-deck-height, 220px));
-    max-height: calc(100% - 52px - var(--scenario-deck-height, 220px) - 160px);
-  }
-}
-
-/* Escritorio estrecho y tableta: las dos columnas del mando no caben junto al panel. */
-@media (min-width: 768px) and (max-width: 1179px) {
-  .scenario-deck {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
-  }
-
-  .scenario-deck__result {
-    padding-top: 14px;
-    padding-left: 0;
-    border-top: 1px solid var(--line);
-    border-left: 0;
-  }
-}
-
-@media (min-width: 1180px) {
-  .scenario-deck__share {
-    font-size: 3rem;
-  }
+.term-note {
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: 5px;
+  background: var(--paper-2);
+  font-size: 0.875rem;
 }
