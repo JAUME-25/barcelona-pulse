@@ -1,7 +1,7 @@
 # La renovación de diciembre de 2026
 
-Todo lo que cambia respecto a lo publicado en octubre (commit `65c79e3`). Escrito el 22-12-2026. Está en
-`main`, **sin desplegar**: producción sigue con lo de octubre.
+Todo lo que cambia respecto a lo publicado en octubre (commit `65c79e3`). Escrito el 22-12-2026 y
+publicado ese mismo día (commit `e6dc2bb`).
 
 | Antes | Ahora |
 | --- | --- |

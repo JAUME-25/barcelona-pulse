@@ -153,8 +153,9 @@ no despliega: un push con la CI en rojo no debería publicarse.
 Si el despliegue cambia `infra/nginx/pulse.conf` (el 7-10-2026, `geolocation=(self)` para
 «Cerca de mí»), hay que recargar nginx: Forge solo lo recarga al guardar desde su panel, no al
 desplegar. La renovación del 22-12-2026 lo cambia: `location /relief/`, que guarda 30 días el relieve
-(sin recargar, funciona igual, pero el navegador lo revalida en cada visita). En Forge, el botón de
-reiniciar nginx del servidor (el nombre exacto, en pantalla) o, por SSH, `sudo service nginx reload`. Comprobación desde fuera:
+(sin recargar, funciona igual, pero el navegador lo revalida en cada visita). En Forge, en la
+pestaña «Commands» del sitio (o por SSH): `sudo -n service nginx reload`. No «Restart Nginx», en el menú del
+servidor: corta un instante los demás sitios. Comprobación desde fuera:
 
 ```bash
 curl -sI https://pulse.jaumeperez.com/ | grep -i permissions-policy
@@ -164,11 +165,10 @@ tiene que decir `geolocation=(self)`; hasta entonces, «Cerca de mí» falla sie
 
 ## El despliegue de la renovación (22-12-2026)
 
-El primero que lleve esos cambios es distinto de los demás:
+Hecho ese día, commit `e6dc2bb`: la API estuvo parada unos 31 segundos. Lo que tenía de distinto:
 
 - La migración `StationHours` crea una tabla y `migrate` la rellena con lo importado antes de arrancar
-  la API. En local, el mismo cálculo (`summarize`) tarda 20 s con 42 días; en el servidor, con 28 días y un disco más lento, puede ser cerca
-  de un minuto **con la API parada**. Ocupa unos 40 MB más.
+  la API. En local, el mismo cálculo (`summarize`) tarda 20 s con 42 días; en el servidor, con 28 días, entró en esos 31 segundos **con la API parada**. Ocupa unos 40 MB más.
 - `GET /api/sources/{id}/frames` ya no existe. La web se cambia después de que la API nueva responda
   (`infra/deploy.sh`); quien tenga la página abierta de antes tendrá que recargarla.
 - No hace falta nada nuevo en el `.env`. El tiempo real viene apagado.

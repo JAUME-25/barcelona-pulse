@@ -10,8 +10,8 @@ Actualizado el 22 de diciembre de 2026.
 | **B3** Reproducción histórica | Hecho | Reproduce un periodo real respetando huecos y de forma determinista. |
 | **B4** Escenarios de cobertura | Hecho | Cálculo espacial comprobado, sin solapes duplicados ni conclusiones de demanda. |
 | **B5** Demo y portfolio | En curso | Demo estable y desplegada, rendimiento medido, caso técnico. |
-| **B6** Renovación | Hecho, sin desplegar | Diseño, API y web nuevos, probados en escritorio y móvil. |
-| **B7** Una portada útil | Hecho, sin desplegar | Quien hace siempre el mismo trayecto sabe qué estaciones usar y a qué hora salir. |
+| **B6** Renovación | Hecho | Diseño, API y web nuevos, probados en escritorio y móvil. |
+| **B7** Una portada útil | Hecho | Quien hace siempre el mismo trayecto sabe qué estaciones usar y a qué hora salir. |
 
 ## Decisiones tomadas
 
@@ -713,8 +713,8 @@ honesta de lo hecho.
 ## B6: la renovación (22-12-2026)
 
 La aplicación entera, rehecha: diseño, API y web. Qué cambió, por qué, qué se midió y qué
-queda sin comprobar: [renovacion-2026-12.md](renovacion-2026-12.md). Decisiones, ADR 0016 a 0019. Está
-en `main`, sin desplegar.
+queda sin comprobar: [renovacion-2026-12.md](renovacion-2026-12.md). Decisiones, ADR 0016 a 0019.
+Publicada el mismo día, con B7.
 
 ## B7: la portada «Mi trayecto» (22-12-2026)
 
