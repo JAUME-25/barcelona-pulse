@@ -84,10 +84,12 @@ token se regenera en la página «Access token» del portal si se expone.
   propio nginx, no del token ni por exceso de peticiones. No se sortea: en producción se
   importan los archivos descargados aparte y subidos al servidor (`docs/despliegue.md`), y para el
   tiempo real se ha pedido al portal que admita la IP del VPS (Atenció en línia, Dades obertes,
-  incidencia, el 8-10-2026; el código de seguimiento, en el correo de acuse de recibo, no aquí);
-  si no, quedaría descargar desde casa
-  con el token y entregarlo a la API por un endpoint de ingesta con secreto, que hoy no existe a
-  propósito: sería un cambio de diseño por decidir.
+  incidencia, el 8-10-2026; el código de seguimiento, en el correo de acuse de recibo, no aquí).
+  El portal contestó el 2-11-2026: por los ataques que recibe bloquea países enteros, Singapur entre
+  ellos, y cree que Hetzner tiene servicios allí. No dijo que fuera a admitir la IP. Ese mismo día, RIPE
+  y cuatro servicios de geolocalización situaban la del VPS en Alemania. Si no la admite, quedaría
+  descargar desde casa con el token y entregarlo a la API por un endpoint de ingesta con secreto, que
+  hoy no existe a propósito: sería un cambio de diseño por decidir.
 - Cobertura: 87 archivos de estado y 88 de información, de 2019-03 a 2026-08. Faltan 2025-11
   (documentado), 2026-07 y 2026-09; 2026-01 existe en la ruta estática pero no en CKAN. El de
   2022-03 «INFORMACIO» en CKAN apunta en realidad al de ESTACIONS.

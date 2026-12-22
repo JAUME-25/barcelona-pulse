@@ -147,13 +147,14 @@ A cambio: la primera vez que alguien pide un día tarda un segundo, y la base oc
   2560 px): se ve igual y sin errores. Ahí salió que a 2560 px la vista de entrada enseñaba los números
   de las columnas a medio aparecer; ahora salen un poco más cerca y de golpe.
 - Las cabeceras de seguridad de nginx, puestas en el navegador de pruebas: sin errores.
+- El despliegue, hecho el 22-12-2026: `infra/deploy.sh` con la migración (la API, parada unos 31 segundos)
+  y nginx recargado. Desde fuera, el relieve llega ya con 30 días de caché.
 
 ## Sin comprobar
 
 - **Un teléfono de verdad.** La hoja, la franja y el mapa solo se han probado en móvil emulado.
 - **Safari**, y Firefox en móvil.
 - **El tiempo real contra el portal.** Solo con un portal simulado.
-- **El despliegue.** Ni `infra/deploy.sh` ni la regla nueva de nginx se han ejecutado en el servidor.
 - **Un equipo sin tarjeta gráfica decente.** La fluidez se midió con GPU.
 
 ## Límites conocidos
@@ -162,7 +163,8 @@ A cambio: la primera vez que alguien pide un día tarda un segundo, y la base oc
 - El ámbar sobre blanco contrasta 1,8. Lo compensan la cara en sombra, el número y la lista, pero es el
   punto más flojo de la paleta.
 - ~~En Cobertura no se pueden añadir ni mover estaciones con el teclado.~~ Resuelto en el B8.
-- El caso técnico y las tres capturas de jaumeperez.com enseñan todavía el diseño anterior.
+- ~~El caso técnico y las tres capturas de jaumeperez.com enseñan todavía el diseño anterior.~~ Al día desde
+  el 22-12-2026.
 
 ## Para verla
 
@@ -176,7 +178,7 @@ npm --prefix apps/web run dev
 Por dónde empezar: pon tu trayecto con «Poner el mío» y arrastra la hora. Después, «Explorar la ciudad»:
 «El día en un minuto», arrastrar la franja hasta las 22:00 y Ritmos.
 
-## Para publicarla
+## Cómo se publicó
 
-El primer despliegue lleva una migración que rellena una tabla **con la API parada**, cerca de un minuto,
-y pide recargar nginx. Pasos en [despliegue.md](despliegue.md), «El despliegue de la renovación».
+El primer despliegue llevaba una migración que rellena una tabla **con la API parada** y pedía recargar
+nginx. Detalle en [despliegue.md](despliegue.md), «El despliegue de la renovación».

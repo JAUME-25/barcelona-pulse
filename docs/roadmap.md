@@ -9,7 +9,7 @@ Actualizado el 22 de diciembre de 2026.
 | **B2** Ingesta observada | Hecho | Una muestra real entra y se consulta con origen y fecha; repetirla no duplica. |
 | **B3** Reproducción histórica | Hecho | Reproduce un periodo real respetando huecos y de forma determinista. |
 | **B4** Escenarios de cobertura | Hecho | Cálculo espacial comprobado, sin solapes duplicados ni conclusiones de demanda. |
-| **B5** Demo y portfolio | En curso | Demo estable y desplegada, rendimiento medido, caso técnico. |
+| **B5** Demo y portfolio | Hecho | Demo estable y desplegada, rendimiento medido, caso técnico. |
 | **B6** Renovación | Hecho | Diseño, API y web nuevos, probados en escritorio y móvil. |
 | **B7** Una portada útil | Hecho | Quien hace siempre el mismo trayecto sabe qué estaciones usar y a qué hora salir. |
 | **B8** El trayecto entero | Hecho | La vuelta, qué hacer si falla la de siempre y un buscador que entiende cómo se habla. |
@@ -144,20 +144,20 @@ honesta de lo hecho.
      3,2 s en frío). En producción desde el 6-10-2026 (`e40ef77`, despliegue de 43 s ya sin
      precalentar): a la primera, las 4 semanas en 173 ms pedidas desde fuera y la rejilla en el
      navegador en 374 ms en escritorio y 531 ms en móvil (`e2e/despliegue.capture.ts`).
-4. **En curso.** Caso técnico para el portfolio: qué problema resuelve, decisiones, dificultades
-   reales, mediciones y límites. El texto está en `docs/caso-tecnico.md` (6-10-2026), con las
-   cifras de las ADR, de `docs/architecture.md` y de producción, y las pruebas de la CI de
-   `5d438d7` (151 de backend y 71 de la web). Dice que está hecho con un asistente de IA, sin
-   decir que lo haya hecho todo la IA (decidido por Jaume el 6-10-2026).
+4. **Hecho.** Caso técnico para el portfolio: qué problema resuelve, decisiones, dificultades
+   reales, mediciones y límites. El texto está en `docs/caso-tecnico.md` (6-10-2026; al día con la
+   renovación y la portada desde el 22-12-2026), con las cifras de las ADR, de
+   `docs/architecture.md` y de producción, y las pruebas de la CI de `fe98654`. Dice que está hecho
+   con un asistente de IA, sin decir que lo haya hecho todo la IA (decidido por Jaume el 6-10-2026).
    - Página en jaumeperez.com (`/barcelona-pulse`, decidida ese día): la plantilla de Cuadra, en
      tres idiomas, con tres capturas reales de producción a 2880 × 1800
      (`e2e/portfolio.capture.ts`). Hecha y revisada en local en la rama `caso/barcelona-pulse`
      de jaumeperez-web: tipos, compilación, pruebas, marcadores, su recorrido de revisión (sin
      desbordes de 320 a 1280 px y 0 infracciones de axe en claro y oscuro) y usada en el
-     navegador. Sin publicar.
+     navegador. Publicada el 9-10-2026 y puesta al día con el diseño nuevo el 22-12-2026.
    - Se llega desde «Programas a medida»: en «Lo que ya he hecho», después del CRM y de Cuadra,
      y en su cierre (decidido por Jaume el 6-10-2026, que también dio por buenas las
-     traducciones). Falta publicarla cuando Jaume lo diga.
+     traducciones).
 5. **Hecho.** Pruebas de humo en la CI: un trabajo nuevo levanta PostGIS, las migraciones y la
    API con Docker Compose (como en local), importa el demo y las áreas de estudio y pasa las 8
    pruebas de humo en escritorio y móvil. Si falla, deja el registro de la API y las trazas de
@@ -671,8 +671,7 @@ honesta de lo hecho.
     (una repetida, una nueva, una estación desconocida rechazada, la altitud rellenada sin
     versión nueva).
 
-34. **Hecho** y en `main` en local, sin push (8-10-2026, mientras el portal contesta la petición
-    de la IP; lo despliega Jaume cuando quiera). Revisión
+34. **Hecho** (8-10-2026) y en producción desde el 9-10-2026 (`2205838` y `7311b78`). Revisión
     del diseño de la web con capturas reales en escritorio (1366 × 768, 1440 × 900, 1920 × 1080),
     375 y 320 px y en los tres idiomas (`e2e/revision.capture.ts`, `captures/revision-medidas.mjs`),
     solo web (`docs/design.md`, «Cabecera y leyenda en escritorio»):
@@ -694,9 +693,9 @@ honesta de lo hecho.
     - Pruebas: 232 de la web (sin cambios), humo 24 de 24 con la compilación de producción (en
       móvil abre antes el pliegue de la leyenda), tipos, lint y formato en verde. Usado con
       capturas en los tres idiomas a 1440, 375 y 320 px y la página del contrato.
-35. **Hecho** y en `main` en local, sin push (8-10-2026, segunda revisión del diseño pensando en
-    quien abre la página por primera vez; `docs/design.md`, «Segunda revisión para quien no
-    conoce la aplicación»; capturas `e2e/revision2.capture.ts`):
+35. **Hecho** y en producción desde el 9-10-2026 (`65c79e3`, CI run 37901935039 verde). Segunda
+    revisión del diseño pensando en quien abre la página por primera vez (`docs/design.md`, «Segunda
+    revisión para quien no conoce la aplicación»; capturas `e2e/revision2.capture.ts`):
     - Bajo el selector de modos, una línea con lo que hace el elegido; el selector reparte los
       cuatro modos a lo ancho del panel (como fila suelta desbordaba el panel de escritorio) y a
       320 px va en dos filas de dos.
@@ -745,14 +744,14 @@ Publicado ese día (`fe98654`). Sin migraciones ni rutas nuevas en la API.
 - **Cobertura con el teclado:** se elige la herramienta, el foco pasa al mapa y una mira marca el sitio.
 - **Instalable:** manifiesto e iconos para la pantalla de inicio. Sin conexión no funciona.
 
+El caso técnico y la página de jaumeperez.com enseñan ya esta versión (publicada allí el mismo día).
+
 ## Siguiente
 
 1. Que Jaume use el B8 y diga qué no le convence.
-2. Página de jaumeperez.com: el caso técnico ya está al día y hay capturas nuevas para elegir (22-12-2026).
-   Falta que Jaume elija tres y cambiar allí las imágenes y los textos, que siguen con el diseño anterior.
-3. Tiempo real: el servicio está hecho y apagado (ADR 0018). Falta que el portal admita la IP del VPS.
-   Entonces: encenderlo, mirar la frescura unos días y decidir si se dice «En directo» y si la página se
-   refresca sola.
+2. Tiempo real: el servicio está hecho y apagado (ADR 0018). Falta que el portal admita la IP del VPS:
+   contestó el 2-11-2026 sin admitirla (`docs/data-sources.md`). Cuando la admita: encenderlo, mirar la
+   frescura unos días y decidir si se dice «En directo» y si la página se refresca sola.
 
 ## Backlog
 
