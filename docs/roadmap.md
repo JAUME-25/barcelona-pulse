@@ -12,7 +12,7 @@ Actualizado el 22 de diciembre de 2026.
 | **B5** Demo y portfolio | En curso | Demo estable y desplegada, rendimiento medido, caso técnico. |
 | **B6** Renovación | Hecho | Diseño, API y web nuevos, probados en escritorio y móvil. |
 | **B7** Una portada útil | Hecho | Quien hace siempre el mismo trayecto sabe qué estaciones usar y a qué hora salir. |
-| **B8** El trayecto entero | Hecho en local | La vuelta, qué hacer si falla la de siempre y un buscador que entiende cómo se habla. |
+| **B8** El trayecto entero | Hecho | La vuelta, qué hacer si falla la de siempre y un buscador que entiende cómo se habla. |
 
 ## Decisiones tomadas
 
@@ -731,7 +731,7 @@ lo que pasó, no predice, y funciona con el histórico que ya hay: no necesita e
 
 ## B8: el trayecto entero (22-12-2026)
 
-Sin migraciones ni rutas nuevas en la API.
+Publicado ese día (`fe98654`). Sin migraciones ni rutas nuevas en la API.
 
 - **La vuelta.** Debajo de la ida, los días que salió bien volver y los que salieron bien las dos cosas el
   mismo día. Se puede ver entera y cambiarle la hora.
@@ -748,10 +748,9 @@ Sin migraciones ni rutas nuevas en la API.
 ## Siguiente
 
 1. Que Jaume use el B8 y diga qué no le convence.
-2. Desplegar el B8.
-3. Regenerar las tres capturas de la página de jaumeperez.com y poner al día `docs/caso-tecnico.md`:
+2. Regenerar las tres capturas de la página de jaumeperez.com y poner al día `docs/caso-tecnico.md`:
    las dos cosas enseñan el diseño anterior.
-4. Tiempo real: el servicio está hecho y apagado (ADR 0018). Falta que el portal admita la IP del VPS.
+3. Tiempo real: el servicio está hecho y apagado (ADR 0018). Falta que el portal admita la IP del VPS.
    Entonces: encenderlo, mirar la frescura unos días y decidir si se dice «En directo» y si la página se
    refresca sola.
 
