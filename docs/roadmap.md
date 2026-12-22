@@ -748,8 +748,8 @@ Publicado ese día (`fe98654`). Sin migraciones ni rutas nuevas en la API.
 ## Siguiente
 
 1. Que Jaume use el B8 y diga qué no le convence.
-2. Regenerar las tres capturas de la página de jaumeperez.com y poner al día `docs/caso-tecnico.md`:
-   las dos cosas enseñan el diseño anterior.
+2. Página de jaumeperez.com: el caso técnico ya está al día y hay capturas nuevas para elegir (22-12-2026).
+   Falta que Jaume elija tres y cambiar allí las imágenes y los textos, que siguen con el diseño anterior.
 3. Tiempo real: el servicio está hecho y apagado (ADR 0018). Falta que el portal admita la IP del VPS.
    Entonces: encenderlo, mirar la frescura unos días y decidir si se dice «En directo» y si la página se
    refresca sola.
